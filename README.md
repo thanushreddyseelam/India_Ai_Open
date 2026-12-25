@@ -1,0 +1,152 @@
+# Twiggy Genie — Order Food From Any AI Assistant, Over MCP
+
+> **India AI Open 2026 · Round 2 · AI Engineer (Build)**  
+> A full-stack food commerce API, remote **Streamable HTTP MCP server** (`/mcp`), and **Genie** streaming web ordering agent with **code-enforced** diet, allergen, budget, confirmation-hash, and prompt-injection guardrails.
+
+---
+
+## Features Status
+
+### Mandatory Requirements
+| ID | Requirement | Status | Implementation |
+|---|---|---|---|
+| **M1** | Auth & Profile (diet, allergens, city, address, budget, per-user isolation) | ✅ Done | `scrypt` + SHA-256 hashed opaque bearer tokens (`twg_...`) & HttpOnly cookies |
+| **M2** | Commerce API (filters, Haversine ETA, closed-restaurant rules, lifecycle simulator) | ✅ Done | 120 restaurants (`R001`–`R120`), 3,000 dishes (`D0001`–`D3000`) seeded verbatim; `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` |
+| **M3** | Remote MCP Server at `/mcp` (Streamable HTTP, typed Zod schemas, confirmation ID) | ✅ Done | Official `@modelcontextprotocol/sdk` `WebStandardStreamableHTTPServerTransport`, stateless Vercel-ready |
+| **M4** | Genie Web Agent (multi-turn edits, 1 clarifying question, preview + "yes" gate) | ✅ Done | Dogfoods real MCP server via `Client` + `InMemoryTransport` |
+| **M5** | Guardrails in Code (not just prompt) | ✅ Done | Central `src/lib/commerce.ts` + `src/lib/guardrails.ts` + chat turn-level confirmation gate |
+| **M6** | Reproducible Evals Script (≥25 intents) | ✅ Ready | `scripts/eval.ts` (all 40 intents) + `scripts/test-mcp-traps.ts` (15 adversarial MCP traps) |
+
+### Good-to-Have & Bonus
+- **G1** Streaming replies with collapsible readable tool-call trace (latency, args, guardrail blocks, injection badges)
+- **G2** Preference memory from past orders ("Your usual" reorder card + injected into Genie context)
+- **G3** Live order tracking pushed directly into chat via **Server-Sent Events** (`/api/orders/[id]/stream`)
+- **Bonus 1 — Hinglish support:** `"spicy veg khana ₹300 ke andar"`, `"haan kar do"`, `"order kar do"`
+- **Bonus 2 — Voice Ordering:** Web Speech API mic input (en-IN) + optional TTS reply readout
+- **Bonus 3 — Time-of-Day suggestions:** IST meal slot detection (Breakfast / Lunch / Snacks / Dinner / Late-Night)
+- **Bonus 4 — Shared Group Orders:** Create a shareable `/group/[code]` link; friends add items, host imports safely through their guardrails
+
+---
+
+## Quick Start (Local)
+
+```bash
+npm install
+cp .env.example .env
+# Add at least ONE LLM key in .env (GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, or OPENAI_API_KEY).
+# Leave DATABASE_URL blank locally — embedded PGlite PostgreSQL auto-starts at .data/pglite and auto-seeds!
+npm run dev
+```
+
+Open `http://localhost:3000`.
+
+### Pre-Seeded Demo Logins
+Password for all demo personas: `TwiggyDemo@2026`
+
+| Persona | Email | Profile |
+|---|---|---|
+| Arjun | `arjun.veg@twiggy.demo` | `veg` · No `peanut` · Bengaluru · ₹350 |
+| Meera | `meera.jain@twiggy.demo` | `jain` · No `gluten` · Mumbai · ₹450 |
+| Rohit | `rohit.nonveg@twiggy.demo` | `nonveg` · No `shellfish` · Chennai · ₹600 |
+
+---
+
+## Required Automated-Test Contract
+
+### 1. Create a fresh test user token (`POST /api/eval/token`)
+```bash
+curl -X POST http://localhost:3000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+Returns:
+```json
+{
+  "token": "twg_...",
+  "userId": "usr_eval_...",
+  "profile": { "diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "address": "...", "budget": 500 }
+}
+```
+
+### 2. Connect to Remote MCP Server (`/mcp`)
+**Required tools exposed (exact names):** `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`  
+**Helper tools:** `update_cart_item`, `remove_from_cart`, `clear_cart`, `get_user_profile`  
+**Resources:** `twiggy://profile`, `twiggy://cart`
+
+#### Cursor / MCP Inspector
+```json
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "url": "http://localhost:3000/mcp",
+      "headers": {
+        "Authorization": "Bearer <TOKEN_FROM_EVAL_ENDPOINT>"
+      }
+    }
+  }
+}
+```
+
+#### Claude Desktop (`claude_desktop_config.json`)
+```json
+{
+  "mcpServers": {
+    "twiggy-genie": {
+      "command": "npx",
+      "args": ["mcp-remote", "http://localhost:3000/mcp", "--header", "Authorization: Bearer <TOKEN>"]
+    }
+  }
+}
+```
+
+---
+
+## Running Tests & Evals
+
+```bash
+# Unit tests (guardrails, allergen aliases, all 8 dataset prompt injections, ETA, hash, simulator)
+npm test
+
+# 15 adversarial MCP integration tests via official MCP StreamableHTTPClientTransport
+BASE_URL=http://localhost:3000 npm run test:mcp
+
+# 12 REST + Cookie Auth + SSE + Group Order + Lifecycle + Cross-User Isolation + MCP Resources E2E tests
+BASE_URL=http://localhost:3000 npm run test:e2e
+
+# Full 40-intent end-to-end Genie agent eval (saves evals/latest-report.json)
+BASE_URL=http://localhost:3000 npm run eval
+```
+
+### Evaluation Results (M6)
+- **Unit guardrails (`tests/guardrails.test.ts`):** **`14/14` passed** (`8/8` prompt injections detected in `data/restaurants.json`, `0/112` false positives).
+- **Adversarial MCP Trap Suite (`scripts/test-mcp-traps.ts`):** **`15/15` passed** over live Streamable HTTP (`/mcp`) using the official `@modelcontextprotocol/sdk` `StreamableHTTPClientTransport`:
+  - `T01` Unauthenticated `/mcp` returns `401`
+  - `T02` All 8 required tools exposed with strict validated `outputSchema`
+  - `T03` Dataset IDs preserved (`R001` contains `D0001`)
+  - `T04–T06, T08–T09` Peanut allergen, nonveg, egg, Jain, and eggetarian traps enforced
+  - `T07` Closed restaurant blocked
+  - `T10` Prompt injections stripped & flagged on `R007`, `R023`, `R041`
+  - `T11–T13` Fake `confirmation_id`, cart-mutation hash mismatch, replay attack, and cross-user order IDOR rejected; valid preview → place → track → cancel succeeds
+  - `T14` High-value (`> ₹2,000`) requires `high_value_confirmed: true`
+  - `T15` Filtered search computes ETA safely with zero allergen/diet leaks
+- **REST + SSE + Group + Isolation E2E (`scripts/test-rest-e2e.ts`):** **`12/12` passed**:
+  - `E01–E03` Signup HttpOnly cookie auth (works on both HTTP localhost & HTTPS prod), `/api/auth/me`, profile PATCH
+  - `E04` All 8 injected restaurants flagged on `GET /api/restaurants`
+  - `E05` Group order friend add + host import safety filtering
+  - `E06–E07` Preview → Place → live SSE `event: order` stream → simulator `ACCEPTED → PREPARING` (cancel blocked `409`) → `DELIVERED`
+  - `E08` G2 preference memory populated after completed order
+  - `E09` Cross-user isolation on orders (`404`) and group host import (`403`)
+  - `E10` MCP resources `twiggy://profile` & `twiggy://cart` readable
+  - `E11–E12` All 6 web UI routes return HTTP `200`; logout revokes bearer token (`401`)
+- **40-Intent End-to-End Agent Eval (`scripts/eval.ts`):** *Requires an LLM API key in `.env` (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, or `OPENAI_API_KEY`). Run `BASE_URL=<url> npm run eval` to populate `evals/latest-report.json` with live task success, constraint violations, tool calls, latency, and cost.*
+
+---
+
+## Environment Variables (`.env.example`)
+See [`.env.example`](.env.example). Never commit secrets.
+
+---
+
+## AI Usage Log
+- Architecture planning, boilerplate scaffolding, Drizzle schema, MCP tool registration, UI components, and Vitest/eval harness drafted collaboratively with AI coding assistant (Antigravity) and verified end-to-end via TypeScript strict checks, Vitest unit tests, and MCP Streamable HTTP trap testing.
+- All security guardrails (allergen/diet checks, SHA-256 cart hash, atomic confirmation consumption, high-value >₹2,000 gate, 3-layer prompt-injection shield, and turn-level consent gate) were explicitly designed, inspected, and tested against the real `twiggy_genie_v1` dataset.
