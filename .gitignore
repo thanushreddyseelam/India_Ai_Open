@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# Local DB & artifacts
+.data/
+*.db
+*.log
+twiggy_genie_v1.zip
+dataset/
+
+# Environment
+.env
+.env*.local
+
+# Eval scratch
+evals/*.tmp.json
+
+# OS
+.DS_Store
+Thumbs.db

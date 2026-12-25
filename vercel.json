@@ -1,0 +1,15 @@
+{
+  "framework": "nextjs",
+  "regions": ["bom1"],
+  "functions": {
+    "src/app/api/chat/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/orders/[id]/stream/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/mcp/route.ts": {
+      "maxDuration": 30
+    }
+  }
+}
