@@ -1,6 +1,9 @@
 # Twiggy Genie — Order Food From Any AI Assistant, Over MCP
 
 > **India AI Open 2026 · Round 2 · AI Engineer (Build)**  
+> **Live App:** https://indiaaiopenthanush.vercel.app  
+> **Live MCP Endpoint:** `https://indiaaiopenthanush.vercel.app/mcp` (Streamable HTTP + Bearer token)  
+> **Eval Token Endpoint:** `POST https://indiaaiopenthanush.vercel.app/api/eval/token`  
 > A full-stack food commerce API, remote **Streamable HTTP MCP server** (`/mcp`), and **Genie** streaming web ordering agent with **code-enforced** diet, allergen, budget, confirmation-hash, and prompt-injection guardrails.
 
 ---
