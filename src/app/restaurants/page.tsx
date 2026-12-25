@@ -158,7 +158,7 @@ export default function RestaurantsPage() {
   const injectionCount = restaurants.filter((r) => r.descriptionSecurity.injectionDetected).length;
 
   return (
-    <div className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 py-6 space-y-5">
+    <div className="max-w-[1600px] mx-auto w-full px-3 sm:px-6 py-4 sm:py-6 space-y-4 sm:space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-stone-900">
@@ -194,8 +194,8 @@ export default function RestaurantsPage() {
       )}
 
       {/* Filter bar */}
-      <div className="bg-white rounded-2xl border border-[#E7E2DA] p-4 grid sm:grid-cols-2 lg:grid-cols-6 gap-3 items-center">
-        <div className="relative lg:col-span-2">
+      <div className="bg-white rounded-2xl border border-[#E7E2DA] p-3 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3 items-center">
+        <div className="relative sm:col-span-2 md:col-span-3 xl:col-span-2">
           <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             value={query}
@@ -270,7 +270,7 @@ export default function RestaurantsPage() {
           <Loader2 className="w-7 h-7 animate-spin text-[#FC8019]" />
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4">
           {restaurants.map((r) => (
             <button
               key={r.id}
@@ -327,7 +327,7 @@ export default function RestaurantsPage() {
       {/* Menu Drawer */}
       {selectedRest && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex justify-end">
-          <div className="bg-white w-full max-w-xl h-full flex flex-col shadow-2xl">
+          <div className="bg-white w-full sm:max-w-xl h-full flex flex-col shadow-2xl">
             <div className="p-5 border-b border-stone-200 flex items-start justify-between gap-4 bg-[#FFFCF9]">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">

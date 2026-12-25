@@ -201,7 +201,7 @@ export default function ProfilePage() {
 
         <div>
           <label className="block text-xs font-bold text-stone-700 mb-1.5">Diet mode</label>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(["veg", "jain", "eggetarian", "nonveg"] as const).map((d) => (
               <button
                 type="button"

@@ -260,7 +260,7 @@ function getTimeHint() {
 }
 
 export function GenieWorkspace() {
-  const { user, memory, loadingAuth, refreshAuth, setCart } = useApp();
+  const { user, memory, cart, loadingAuth, refreshAuth, setCart } = useApp();
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [input, setInput] = useState("");
@@ -270,6 +270,7 @@ export function GenieWorkspace() {
   const [demoLoading, setDemoLoading] = useState<string | null>(null);
   const [recentConvs, setRecentConvs] = useState<{ id: string; title: string }[]>([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"chat" | "cart" | "quick">("chat");
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<{ stop: () => void; abort?: () => void } | null>(null);
   const voiceBaseRef = useRef<string>("");
@@ -710,9 +711,37 @@ export function GenieWorkspace() {
   ];
 
   return (
-    <div className="max-w-[1440px] mx-auto w-full px-3 sm:px-6 py-4 grid lg:grid-cols-12 gap-4 flex-1">
+    <div className="max-w-[1600px] mx-auto w-full px-2.5 sm:px-4 lg:px-6 py-2.5 sm:py-4 flex flex-col lg:grid lg:grid-cols-12 gap-3 lg:gap-4 flex-1 min-w-0">
+      {/* Dynamic Mobile/Tablet Segmented Tab Bar (< 1024px) */}
+      <div className="lg:hidden grid grid-cols-3 gap-1 p-1 rounded-2xl bg-white border border-[#E7E2DA] shadow-sm shrink-0">
+        {(
+          [
+            { key: "chat", label: "Genie Chat" },
+            { key: "cart", label: cart?.itemCount ? `Cart (${cart.itemCount})` : "Cart" },
+            { key: "quick", label: "Quick & Safety" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setMobileTab(tab.key)}
+            className={`py-2 px-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+              mobileTab === tab.key
+                ? "bg-[#FC8019] text-white shadow-sm"
+                : "text-stone-600 hover:bg-stone-50"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {/* LEFT SIDEBAR: Profile, Memory (G2), Quick Prompts */}
-      <aside className="hidden lg:flex lg:col-span-3 flex-col gap-4 max-h-[calc(100vh-104px)] overflow-y-auto pr-0.5">
+      <aside
+        className={`${
+          mobileTab === "quick" ? "flex" : "hidden"
+        } lg:flex lg:col-span-3 flex-col gap-3 sm:gap-4 lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto pr-0.5 min-w-0`}
+      >
         <div className="bg-white rounded-2xl border border-[#E7E2DA] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-extrabold uppercase tracking-wider text-stone-400">
@@ -773,7 +802,10 @@ export function GenieWorkspace() {
               <button
                 key={p}
                 disabled={sending}
-                onClick={() => void sendMessage(p)}
+                onClick={() => {
+                  setMobileTab("chat");
+                  void sendMessage(p);
+                }}
                 className="w-full text-left px-3 py-2 rounded-xl border border-stone-200/80 bg-stone-50/70 hover:border-orange-300 hover:bg-[#FFF8F1] text-[12px] text-stone-700 font-medium transition-colors cursor-pointer"
               >
                 “{p}”
@@ -804,7 +836,11 @@ export function GenieWorkspace() {
       </aside>
 
       {/* CENTER: Streaming Genie Chat */}
-      <section className="lg:col-span-6 bg-white rounded-2xl border border-[#E7E2DA] flex flex-col h-[calc(100dvh-100px)] lg:h-[calc(100vh-104px)] shadow-[0_2px_12px_rgba(28,25,23,0.04)] overflow-hidden min-w-0">
+      <section
+        className={`${
+          mobileTab === "chat" ? "flex" : "hidden"
+        } lg:flex lg:col-span-6 bg-white rounded-2xl border border-[#E7E2DA] flex-col h-[calc(100dvh-140px)] lg:h-[calc(100vh-100px)] shadow-[0_2px_12px_rgba(28,25,23,0.04)] overflow-hidden min-w-0`}
+      >
         <div className="px-3 sm:px-4 py-3 border-b border-[#EFEBE4] flex items-center justify-between gap-2 bg-[#FFFCF9]">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#FC8019] to-[#E05E00] flex items-center justify-center shrink-0">
@@ -1053,10 +1089,14 @@ export function GenieWorkspace() {
       </section>
 
       {/* RIGHT: Live Cart Panel */}
-      <aside className="lg:col-span-3 min-w-0">
+      <aside className={`${mobileTab === "cart" ? "block" : "hidden"} lg:block lg:col-span-3 min-w-0`}>
         <LiveCartPanel
-          onAskGenie={(t) => void sendMessage(t)}
+          onAskGenie={(t) => {
+            setMobileTab("chat");
+            void sendMessage(t);
+          }}
           onPreviewGenerated={(preview) => {
+            setMobileTab("chat");
             setMessages((prev) => [
               ...prev,
               {

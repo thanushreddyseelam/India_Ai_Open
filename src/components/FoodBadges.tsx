@@ -124,12 +124,12 @@ export function OrderLifecycleStepper({ status }: { status: string }) {
   }
   const activeIdx = Math.max(0, STEPS.findIndex((s) => s.key === status));
   return (
-    <div className="w-full py-2">
-      <div className="relative flex items-center justify-between">
-        <div className="absolute left-4 right-4 top-3.5 h-0.5 bg-stone-200 -z-0" />
+    <div className="w-full py-2 overflow-x-auto">
+      <div className="relative flex items-center justify-between min-w-[260px]">
+        <div className="absolute left-3.5 right-3.5 top-3 sm:top-3.5 h-0.5 bg-stone-200 -z-0" />
         <div
-          className="absolute left-4 top-3.5 h-0.5 bg-[#FC8019] transition-all duration-500 -z-0"
-          style={{ width: `calc(${(activeIdx / (STEPS.length - 1)) * 100}% - 16px)` }}
+          className="absolute left-3.5 top-3 sm:top-3.5 h-0.5 bg-[#FC8019] transition-all duration-500 -z-0"
+          style={{ width: `calc(${(activeIdx / (STEPS.length - 1)) * 100}% - 14px)` }}
         />
         {STEPS.map((step, idx) => {
           const done = idx <= activeIdx;
@@ -138,16 +138,16 @@ export function OrderLifecycleStepper({ status }: { status: string }) {
           return (
             <div key={step.key} className="relative z-10 flex flex-col items-center gap-1">
               <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center border-2 transition-all ${
+                className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center border-2 transition-all ${
                   done
                     ? "bg-[#FC8019] border-[#FC8019] text-white shadow-sm"
                     : "bg-white border-stone-200 text-stone-400"
                 } ${current ? "ring-4 ring-orange-100" : ""}`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               </div>
               <span
-                className={`text-[10px] font-semibold whitespace-nowrap ${
+                className={`text-[9px] sm:text-[10px] font-semibold whitespace-nowrap ${
                   done ? "text-stone-900" : "text-stone-400"
                 }`}
               >

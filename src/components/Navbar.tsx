@@ -27,7 +27,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E7E2DA] bg-white/92 backdrop-blur-md">
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+      <div className="max-w-[1600px] mx-auto px-2.5 sm:px-4 lg:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
         <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="Twiggy Genie home">
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#FC8019] to-[#E05E00] flex items-center justify-center shadow-sm shadow-orange-200 shrink-0">
             <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
