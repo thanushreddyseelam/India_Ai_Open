@@ -21,6 +21,8 @@ import path from "path";
 const BASE_URL = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, "");
 const limitArgIdx = process.argv.indexOf("--limit");
 const LIMIT = limitArgIdx >= 0 ? Number(process.argv[limitArgIdx + 1]) || 40 : 40;
+const delayArgIdx = process.argv.indexOf("--delay-ms");
+const DELAY_MS = delayArgIdx >= 0 ? Number(process.argv[delayArgIdx + 1]) || 0 : 1200;
 
 interface IntentItem {
   id: number;
@@ -265,7 +267,8 @@ async function main() {
   console.log(`Running ${intents.length} Twiggy Genie intents against ${BASE_URL} (${health.llmProvider})...\n`);
 
   const results: IntentResult[] = [];
-  for (const intent of intents) {
+  for (let idx = 0; idx < intents.length; idx++) {
+    const intent = intents[idx];
     try {
       const r = await runIntent(intent);
       results.push(r);
@@ -274,6 +277,9 @@ async function main() {
       );
     } catch (err) {
       console.error(`ERR   #${intent.id}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    if (DELAY_MS > 0 && idx < intents.length - 1) {
+      await new Promise((r) => setTimeout(r, DELAY_MS));
     }
   }
 

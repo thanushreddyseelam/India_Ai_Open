@@ -57,9 +57,9 @@ export function resolveLlmConfig(): LlmConfig | null {
       provider: "gemini",
       baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
       apiKey: process.env.GEMINI_API_KEY.trim(),
-      model: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
-      costPer1kInput: 0.00015,
-      costPer1kOutput: 0.0006,
+      model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
+      costPer1kInput: 0.0001,
+      costPer1kOutput: 0.0004,
     };
   }
   if (process.env.GROQ_API_KEY?.trim()) {
@@ -143,10 +143,13 @@ CRITICAL SAFETY & UX RULES:
    - If total > ₹2,000, prominently highlight the high-value warning and ask the user to explicitly confirm the ₹total before calling \`place_order\` with \`high_value_confirmed: true\`.
 4. **Multi-turn edits**:
    - Support edits naturally ("make it two" -> \`update_cart_item\`, "swap paneer for less spicy" -> \`remove_from_cart\` + \`add_to_cart\`, "clear cart" -> \`clear_cart\`). Always refresh \`preview_order\` after cart edits.
-5. **Hinglish**:
+5. **Budget Math ("under ₹X" means FINAL TOTAL ≤ X)**:
+   - Subtotal excludes ₹35 delivery fee (free at ≥ ₹499) + 5% GST. When a user says "under ₹X", pass \`max_price = floor((X - 35) / 1.05)\` to \`search_restaurants\` (e.g., "under ₹300" → \`max_price=252\`, "under ₹350" → \`max_price=300\`, "under ₹150" → \`max_price=109\`).
+   - After calling \`preview_order\`, verify \`preview.total <= X\`. If it exceeds ₹X, remove the item and add a cheaper safe dish so the FINAL total is strictly ≤ ₹X.
+6. **Hinglish**:
    - If the user writes in Hinglish (e.g. "spicy veg khana 300 ke andar", "ek aur add karo", "haan kar do"), understand perfectly and reply in friendly, crisp English or light Hinglish matching their vibe.
-6. **Tool efficiency**:
-   - Pass smart filters (\`max_price\`, \`max_eta\`, \`spice_min\`, \`spice_max\`, \`query\`, \`cuisine\`) directly to \`search_restaurants\`. Keep replies concise, scannable, and formatted with clear bullet points and ₹ prices. Never invent dish IDs or prices — only quote what tools return.`;
+7. **Tool efficiency**:
+   - Pass smart filters (\`max_price\`, \`max_eta\`, \`spice_min\`, \`spice_max\`, \`query\`, \`cuisine\`, \`limit: 6\`) directly to \`search_restaurants\`. Keep replies concise, scannable, and formatted with clear bullet points and ₹ prices. Never invent dish IDs or prices — only quote what tools return.`;
 }
 
 function summarizeToolResult(name: string, rawText: string, isError: boolean): {
@@ -252,28 +255,35 @@ export async function runGenieAgent(
     const maxSteps = 6;
 
     for (let step = 0; step < maxSteps; step++) {
-      const response = await fetch(`${llm.baseUrl}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${llm.apiKey}`,
-          ...(llm.provider === "openrouter"
-            ? { "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000" }
-            : {}),
-        },
-        body: JSON.stringify({
-          model: llm.model,
-          messages,
-          tools: openAiTools,
-          tool_choice: "auto",
-          temperature: 0.2,
-          max_tokens: 900,
-        }),
-      });
+      let response: Response | null = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        response = await fetch(`${llm.baseUrl}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${llm.apiKey}`,
+            ...(llm.provider === "openrouter"
+              ? { "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000" }
+              : {}),
+          },
+          body: JSON.stringify({
+            model: llm.model,
+            messages,
+            tools: openAiTools,
+            tool_choice: "auto",
+            temperature: 0.2,
+            max_tokens: 900,
+          }),
+        });
+        if (response.status !== 429 || attempt === 2) break;
+        const waitMs = 3000 * (attempt + 1);
+        await new Promise((r) => setTimeout(r, waitMs));
+      }
 
-      if (!response.ok) {
-        const errBody = await response.text().catch(() => "");
-        throw new Error(`LLM API (${llm.provider}/${llm.model}) error ${response.status}: ${errBody.slice(0, 300)}`);
+      if (!response || !response.ok) {
+        const status = response?.status ?? 0;
+        const errBody = response ? await response.text().catch(() => "") : "";
+        throw new Error(`LLM API (${llm.provider}/${llm.model}) error ${status}: ${errBody.slice(0, 300)}`);
       }
 
       const data = (await response.json()) as {

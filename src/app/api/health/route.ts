@@ -11,16 +11,18 @@ export async function GET() {
     const db = await getDb();
     const rCount = await db.execute(sql`SELECT COUNT(*)::int AS cnt FROM restaurants`);
     const dCount = await db.execute(sql`SELECT COUNT(*)::int AS cnt FROM dishes`);
-    const restaurants = Number(
-      (rCount as unknown as { rows?: { cnt: number | string }[] }).rows?.[0]?.cnt ?? 0
-    );
-    const dishes = Number(
-      (dCount as unknown as { rows?: { cnt: number | string }[] }).rows?.[0]?.cnt ?? 0
-    );
+    const getCnt = (res: unknown) => {
+      const arr = Array.isArray(res)
+        ? (res as { cnt: number | string }[])
+        : ((res as { rows?: { cnt: number | string }[] }).rows ?? []);
+      return Number(arr[0]?.cnt ?? 0);
+    };
+    const restaurants = getCnt(rCount);
+    const dishes = getCnt(dCount);
     const llm = resolveLlmConfig();
     return NextResponse.json({
       status: "ok",
-      database: process.env.DATABASE_URL ? "neon-postgres" : "local-pglite",
+      database: process.env.DATABASE_URL ? "postgres" : "local-pglite",
       catalog: { restaurants, dishes },
       mcpEndpoint: "/mcp",
       evalTokenEndpoint: "/api/eval/token",

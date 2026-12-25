@@ -1,17 +1,17 @@
 import path from "path";
 import fs from "fs";
 import crypto from "crypto";
-import { drizzle as drizzleNeon } from "drizzle-orm/neon-http";
+import { drizzle as drizzlePg } from "drizzle-orm/postgres-js";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
-import { neon } from "@neondatabase/serverless";
+import postgres from "postgres";
 import { PGlite } from "@electric-sql/pglite";
 import * as schema from "./schema";
 import { sql } from "drizzle-orm";
 import { CITIES, DEMO_PERSONAS } from "@/lib/constants";
 
-type NeonDb = ReturnType<typeof drizzleNeon<typeof schema>>;
+type PostgresJsDb = ReturnType<typeof drizzlePg<typeof schema>>;
 type PgliteDb = ReturnType<typeof drizzlePglite<typeof schema>>;
-export type TwiggyDb = NeonDb | PgliteDb;
+export type TwiggyDb = PostgresJsDb | PgliteDb;
 
 const SCHEMA_DDL = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -212,8 +212,17 @@ const globalForDb = globalThis as unknown as {
 function createDbInstance(): TwiggyDb {
   const databaseUrl = process.env.DATABASE_URL?.trim();
   if (databaseUrl) {
-    const client = neon(databaseUrl);
-    return drizzleNeon(client, { schema });
+    // Works with Supabase (Transaction Pooler port 6543 with prepare: false), Neon, Railway, RDS, etc.
+    const needsSsl =
+      !databaseUrl.includes("localhost") &&
+      !databaseUrl.includes("127.0.0.1") &&
+      !databaseUrl.includes("sslmode=disable");
+    const client = postgres(databaseUrl, {
+      prepare: false,
+      max: 5,
+      ...(needsSsl ? { ssl: "require" } : {}),
+    });
+    return drizzlePg(client, { schema });
   }
   const dataDir = path.join(process.cwd(), ".data", "pglite");
   fs.mkdirSync(dataDir, { recursive: true });
@@ -241,8 +250,10 @@ export async function seedCatalogIfEmpty(database: TwiggyDb): Promise<{
   demoUsersSeeded: number;
 }> {
   const countRes = await database.execute(sql`SELECT COUNT(*)::int AS cnt FROM restaurants`);
-  const firstRow = (countRes as unknown as { rows?: { cnt: number | string }[] }).rows?.[0];
-  const existingCount = Number(firstRow?.cnt ?? 0);
+  const rowsArr = Array.isArray(countRes)
+    ? (countRes as unknown as { cnt: number | string }[])
+    : ((countRes as unknown as { rows?: { cnt: number | string }[] }).rows ?? []);
+  const existingCount = Number(rowsArr[0]?.cnt ?? 0);
 
   let restaurantsSeeded = 0;
   let dishesSeeded = 0;
