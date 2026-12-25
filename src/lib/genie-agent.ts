@@ -143,9 +143,10 @@ CRITICAL SAFETY & UX RULES:
    - If total > ₹2,000, prominently highlight the high-value warning and ask the user to explicitly confirm the ₹total before calling \`place_order\` with \`high_value_confirmed: true\`.
 4. **Multi-turn edits**:
    - Support edits naturally ("make it two" -> \`update_cart_item\`, "swap paneer for less spicy" -> \`remove_from_cart\` + \`add_to_cart\`, "clear cart" -> \`clear_cart\`). Always refresh \`preview_order\` after cart edits.
-5. **Budget Math ("under ₹X" means FINAL TOTAL ≤ X)**:
+5. **Budget & ETA Math ("under ₹X" / "in Y mins")**:
    - Subtotal excludes ₹35 delivery fee (free at ≥ ₹499) + 5% GST. When a user says "under ₹X", pass \`max_price = floor((X - 35) / 1.05)\` to \`search_restaurants\` (e.g., "under ₹300" → \`max_price=252\`, "under ₹350" → \`max_price=300\`, "under ₹150" → \`max_price=109\`).
-   - After calling \`preview_order\`, verify \`preview.total <= X\`. If it exceeds ₹X, remove the item and add a cheaper safe dish so the FINAL total is strictly ≤ ₹X.
+   - When a user says "arriving in Y mins" / "within Y minutes", pass \`max_eta = Y\` to \`search_restaurants\` (remember ETA = prep time + travel time).
+   - After calling \`preview_order\`, verify **both** \`preview.total <= X\` (if a budget was given) **and** \`preview.eta_minutes <= Y\` (if an ETA was given). If either is exceeded, remove the item and add a cheaper/faster safe dish before replying!
 6. **Hinglish**:
    - If the user writes in Hinglish (e.g. "spicy veg khana 300 ke andar", "ek aur add karo", "haan kar do"), understand perfectly and reply in friendly, crisp English or light Hinglish matching their vibe.
 7. **Tool efficiency**:
@@ -227,10 +228,15 @@ export async function runGenieAgent(
     const hasActivePreview = Boolean(initialCart.activeConfirmationId);
     const activePreviewHighValue = initialCart.requiresHighValueConfirmation;
     const lastAssistantMsg = [...history].reverse().find((m) => m.role === "assistant");
+    const lastPreviewObj = (lastAssistantMsg?.metadata?.preview ?? null) as
+      | { confirmation_id?: string; requires_high_value_confirmation?: boolean }
+      | null;
+    // Strict check: prior turn must have shown THIS exact preview with its high-value warning
     const priorTurnWarnedHighValue = Boolean(
       lastAssistantMsg &&
-        (lastAssistantMsg.metadata?.highValuePreview === true ||
-          /2,000|2000|high[- ]value/i.test(lastAssistantMsg.content))
+        lastAssistantMsg.metadata?.highValuePreview === true &&
+        lastPreviewObj?.confirmation_id &&
+        lastPreviewObj.confirmation_id === initialCart.activeConfirmationId
     );
 
     const messages: ChatMessage[] = [

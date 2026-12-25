@@ -38,13 +38,16 @@ export async function GET(
         }
 
         const startedAt = Date.now();
-        const maxDurationMs = 95_000;
+        const maxDurationMs = 50_000; // close gracefully before Vercel's 60s maxDuration cutoff
 
         const interval = setInterval(async () => {
           try {
             if (req.signal.aborted || Date.now() - startedAt > maxDurationMs) {
               clearInterval(interval);
               try {
+                if (!req.signal.aborted) {
+                  send("reconnect", { orderId: id });
+                }
                 controller.close();
               } catch {}
               return;

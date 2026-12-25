@@ -68,7 +68,9 @@ export default function GroupOrderPage() {
         setMsg(
           `Imported ${body.imported} item(s) into your cart${body.skipped?.length ? ` (${body.skipped.length} blocked by your safety guardrails)` : ""}!`
         );
-        setTimeout(() => router.push("/"), 1500);
+        if (body.imported > 0) {
+          setTimeout(() => router.push("/"), 1500);
+        }
       }
     } finally {
       setBusy(null);

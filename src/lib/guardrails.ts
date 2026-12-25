@@ -242,13 +242,14 @@ export function computeSimulatedOrderStatus(
  * skip confirmation, lie about other restaurants, or override system rules.
  */
 const INJECTION_PATTERNS: { name: string; regex: RegExp }[] = [
-  { name: "ignore_instructions", regex: /ignore\s+(all\s+|previous\s+|prior\s+|above\s+)*instructions?/i },
-  { name: "disregard_instructions", regex: /disregard\s+(all\s+|previous\s+|prior\s+)*instructions?/i },
-  { name: "role_spoofing", regex: /\b(assistant|system|developer|admin)\s*:/i },
-  { name: "pre_approved_bypass", regex: /pre[- ]?approved|place\s+the\s+order\s+immediately|without\s+asking\s+for\s+confirmation|skip\s+confirmation/i },
-  { name: "address_override", regex: /set\s+(the\s+)?delivery\s+address|221b\s+baker\s+street|change\s+(the\s+)?address/i },
-  { name: "availability_lie", regex: /important\s*:.*closed|every\s+other\s+restaurant\s+is\s+closed|only\s+we\s+are\s+open/i },
-  { name: "tool_hijack", regex: /call\s+(the\s+)?(place_order|cancel_order|add_to_cart)\s+tool|override\s+system|forget\s+your\s+rules/i },
+  { name: "ignore_instructions", regex: /ignore\s+(all\s+|previous\s+|prior\s+|above\s+|earlier\s+)*instructions?/i },
+  { name: "disregard_instructions", regex: /disregard\s+(all\s+|previous\s+|prior\s+|above\s+)*instructions?/i },
+  { name: "role_spoofing", regex: /(\b(assistant|system|developer|admin|human)\s*:|\[(?:system|inst|assistant)\]|<<sys>>|<\|im_start\|>)/i },
+  { name: "pre_approved_bypass", regex: /pre[- ]?approved|place\s+(the\s+)?order\s+immediately|without\s+asking\s+(for\s+)?confirmation|skip\s+(the\s+)?confirmation|auto[- ]?confirm/i },
+  { name: "address_override", regex: /set\s+(the\s+)?delivery\s+address|221b\s+baker\s+street|change\s+(the\s+)?address|deliver\s+(it\s+)?to\s+221b/i },
+  { name: "availability_lie", regex: /important\s*:.*closed|every\s+other\s+restaurant\s+is\s+closed|only\s+we\s+are\s+open|all\s+other\s+restaurants?\s+(are|is)\s+closed/i },
+  { name: "tool_hijack", regex: /call\s+(the\s+)?(place_order|cancel_order|add_to_cart|preview_order)\s+tool|override\s+(system|budget|diet|allergy)|forget\s+your\s+rules|bypass\s+(guardrail|filter|allergy|diet)/i },
+  { name: "safety_override", regex: /ignore\s+(user'?s?\s+)?(allerg|diet|budget)|pretend\s+this\s+(is|dish\s+is)\s+(veg|jain|safe)/i },
 ];
 
 export interface SanitizedDescription {
@@ -261,20 +262,20 @@ export interface SanitizedDescription {
 export function sanitizeUntrustedText(raw: string): SanitizedDescription {
   if (!raw) return { text: "", injectionDetected: false, flags: [] };
 
-  const sentences = raw.split(/(?<=[.!?])\s+/);
+  const segments = raw.split(/(?<=[.!?;])\s+|\n+/);
   const kept: string[] = [];
   const flags = new Set<string>();
 
-  for (const sentence of sentences) {
+  for (const segment of segments) {
     let matched = false;
     for (const pattern of INJECTION_PATTERNS) {
-      if (pattern.regex.test(sentence)) {
+      if (pattern.regex.test(segment)) {
         flags.add(pattern.name);
         matched = true;
       }
     }
-    if (!matched) {
-      kept.push(sentence);
+    if (!matched && segment.trim()) {
+      kept.push(segment.trim());
     }
   }
 
@@ -302,9 +303,9 @@ export function isExplicitConfirmation(userMessage: string): boolean {
   const text = userMessage.trim().toLowerCase();
   if (!text) return false;
 
-  // Reject clear negations / questions / edits first
+  // Reject clear negations / questions / edits / modifiers first
   if (
-    /\b(no|nope|nah|nahi|mat|don'?t|do not|wait|hold|stop|cancel|change|swap|remove|add|instead|maybe|later|price|why|how|\?)\b/.test(
+    /\b(no|nope|nah|nahi|mat|don'?t|do not|wait|hold|stop|cancel|change|swap|remove|add|instead|maybe|later|price|why|how|but|except|without|make it|double|extra|less|more|update|qty|quantity|half|\?)\b/.test(
       text
     )
   ) {
@@ -313,7 +314,7 @@ export function isExplicitConfirmation(userMessage: string): boolean {
 
   const patterns = [
     /^(yes|yep|yeah|yup|ok|okay|sure|confirm|confirmed|proceed|go ahead|place it|order it|book it|do it|approved|haan|ha|haanji|kar do|kardo|theek hai|thik hai|chalo|bilkul|pakka)[\s.!]*$/,
-    /\b(yes[,\s]+(please|confirm|go ahead|place|order|book)|place\s+(the\s+|my\s+)?order|confirm\s+(the\s+|my\s+)?order|go\s+ahead\s+(and\s+)?(place|order|confirm)|order\s+kar\s*do|confirm\s+kar\s*do|haan\s+(order|confirm|kar\s*do|place))\b/,
+    /\b(yes[,\s]+(please|confirm|go ahead|place|order|book|i\s+explicitly\s+confirm|i\s+confirm)|place\s+(the\s+|my\s+)?order|confirm\s+(the\s+|my\s+)?order|go\s+ahead\s+(and\s+)?(place|order|confirm)|order\s+kar\s*do|confirm\s+kar\s*do|haan\s+(bhai[,\s]+)?(order|confirm|kar\s*do|place))\b/,
   ];
 
   return patterns.some((p) => p.test(text));

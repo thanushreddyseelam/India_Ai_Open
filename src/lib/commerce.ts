@@ -972,7 +972,7 @@ export async function placeOrder(
     );
   }
 
-  // Atomically consume confirmation_id to prevent replay / concurrent double orders
+  // Atomically consume confirmation_id (checking ownership, unused, AND unexpired!) to prevent replay / TOCTOU races
   const consumed = await db
     .update(schema.orderConfirmations)
     .set({ usedAt: new Date() })
@@ -980,7 +980,8 @@ export async function placeOrder(
       and(
         eq(schema.orderConfirmations.id, confirmationId),
         eq(schema.orderConfirmations.userId, user.id),
-        isNull(schema.orderConfirmations.usedAt)
+        isNull(schema.orderConfirmations.usedAt),
+        gt(schema.orderConfirmations.expiresAt, new Date())
       )
     )
     .returning();

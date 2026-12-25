@@ -96,7 +96,7 @@ export default function OrdersPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-stone-900">Your Orders ({orders.length})</h1>
           <p className="text-sm text-stone-500">
-            Simulated lifecycle: PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED (auto-advances every ~15–25s).
+            Live order tracker: Placed → Accepted → Preparing → On the way → Delivered (auto-advances every ~15–25s).
           </p>
         </div>
         <button

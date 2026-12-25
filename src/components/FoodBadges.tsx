@@ -21,19 +21,38 @@ export function VegDot({ type, size = "sm" }: { type: string; size?: "sm" | "md"
   );
 }
 
+export function formatAllergen(raw: string): string {
+  const map: Record<string, string> = {
+    peanut: "Peanut",
+    tree_nut: "Tree nut",
+    dairy: "Dairy",
+    gluten: "Gluten",
+    soy: "Soy",
+    egg: "Egg",
+    shellfish: "Shellfish",
+  };
+  return map[raw.toLowerCase()] ?? raw.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 export function SpiceMeter({ level }: { level: number }) {
   const clamped = Math.max(0, Math.min(5, level));
   if (clamped === 0) {
     return <span className="text-[11px] font-medium text-stone-400">Mild</span>;
   }
+  const label = clamped >= 4 ? "Fiery" : clamped === 3 ? "Spicy" : "Medium";
   return (
-    <span className="inline-flex items-center gap-0.5" title={`Spice level ${clamped}/5`}>
-      {Array.from({ length: Math.min(clamped, 5) }).map((_, i) => (
-        <Flame
-          key={i}
-          className={`w-3 h-3 ${clamped >= 4 ? "text-rose-500 fill-rose-500" : "text-orange-500 fill-orange-400"}`}
-        />
-      ))}
+    <span className="inline-flex items-center gap-1" title={`Spice level ${clamped}/5`}>
+      <span className="inline-flex items-center gap-0.5">
+        {Array.from({ length: Math.min(clamped, 5) }).map((_, i) => (
+          <Flame
+            key={i}
+            className={`w-3 h-3 ${clamped >= 4 ? "text-rose-500 fill-rose-500" : "text-orange-500 fill-orange-400"}`}
+          />
+        ))}
+      </span>
+      <span className={`text-[10px] font-semibold ${clamped >= 4 ? "text-rose-600" : "text-orange-700"}`}>
+        {label}
+      </span>
     </span>
   );
 }

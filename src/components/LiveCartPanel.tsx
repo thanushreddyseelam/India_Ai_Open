@@ -116,7 +116,7 @@ export function LiveCartPanel({
     cart && cart.userBudget > 0 ? Math.min(100, Math.round((cart.total / cart.userBudget) * 100)) : 0;
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E7E2DA] flex flex-col max-h-[calc(100vh-104px)] shadow-[0_2px_12px_rgba(28,25,23,0.04)] overflow-hidden">
+    <div id="live-cart" className="bg-white rounded-2xl border border-[#E7E2DA] flex flex-col lg:max-h-[calc(100vh-104px)] shadow-[0_2px_12px_rgba(28,25,23,0.04)] overflow-hidden min-w-0">
       <div className="px-4 py-3.5 border-b border-[#EFEBE4] flex items-center justify-between bg-[#FFFCF9]">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg bg-[#FFF2E6] flex items-center justify-center">
@@ -212,7 +212,7 @@ export function LiveCartPanel({
                       <VegDot type={item.vegType} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-stone-900 truncate">{item.name}</p>
+                      <p className="text-xs font-bold text-stone-900 leading-snug line-clamp-2 break-words">{item.name}</p>
                       <p className="text-[11px] text-stone-500">
                         ₹{item.unitPrice}
                         {item.addedBy && item.addedBy !== "you" ? (

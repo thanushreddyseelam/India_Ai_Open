@@ -122,6 +122,19 @@ export async function POST(
       throw new TwiggyError("GROUP_CLOSED", "This group order is not open.", 404);
     }
 
+    const [rest] = await db
+      .select()
+      .from(schema.restaurants)
+      .where(eq(schema.restaurants.id, group.restaurantId))
+      .limit(1);
+    if (!rest || !rest.isOpen) {
+      throw new TwiggyError(
+        "RESTAURANT_CLOSED",
+        `${rest?.name ?? "This restaurant"} is currently closed and cannot accept group items.`,
+        409
+      );
+    }
+
     const [dish] = await db
       .select()
       .from(schema.dishes)

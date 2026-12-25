@@ -23,6 +23,8 @@ import {
   ArrowRight,
   Lock,
   Loader2,
+  KeyRound,
+  AlertOctagon,
 } from "lucide-react";
 import { useApp, type CartState } from "./AppProvider";
 import { DietBadge } from "./FoodBadges";
@@ -67,21 +69,34 @@ interface ChatMsg {
   streaming?: boolean;
 }
 
-function renderSimpleMarkdown(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+function formatLatency(ms?: number): string {
+  if (ms === undefined) return "";
+  if (ms < 1000) return `${ms}ms`;
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
+function renderInlineMarkdown(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g);
   return parts.map((p, i) => {
-    if (p.startsWith("**") && p.endsWith("**")) {
+    if (p.startsWith("**") && p.endsWith("**") && p.length > 4) {
       return (
         <strong key={i} className="font-bold text-stone-900">
           {p.slice(2, -2)}
         </strong>
       );
     }
-    if (p.startsWith("`") && p.endsWith("`")) {
+    if (p.startsWith("*") && p.endsWith("*") && !p.startsWith("**") && p.length > 2) {
+      return (
+        <em key={i} className="italic text-stone-700">
+          {p.slice(1, -1)}
+        </em>
+      );
+    }
+    if (p.startsWith("`") && p.endsWith("`") && p.length > 2) {
       return (
         <code
           key={i}
-          className="px-1 py-0.5 rounded bg-stone-100 text-stone-800 text-[12px] font-mono"
+          className="px-1 py-0.5 rounded bg-stone-200/70 text-stone-800 text-[12px] font-mono"
         >
           {p.slice(1, -1)}
         </code>
@@ -89,6 +104,77 @@ function renderSimpleMarkdown(text: string) {
     }
     return <React.Fragment key={i}>{p}</React.Fragment>;
   });
+}
+
+function renderRichMarkdown(text: string): React.ReactNode {
+  const lines = text.split("\n");
+  const blocks: React.ReactNode[] = [];
+  let listItems: React.ReactNode[] = [];
+  let listType: "ul" | "ol" | null = null;
+
+  const flushList = (key: string) => {
+    if (!listType || listItems.length === 0) return;
+    if (listType === "ul") {
+      blocks.push(
+        <ul key={key} className="list-disc pl-5 space-y-1 my-1.5">
+          {listItems}
+        </ul>
+      );
+    } else {
+      blocks.push(
+        <ol key={key} className="list-decimal pl-5 space-y-1 my-1.5">
+          {listItems}
+        </ol>
+      );
+    }
+    listItems = [];
+    listType = null;
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList(`l_${idx}`);
+      return;
+    }
+    const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
+    if (headingMatch) {
+      flushList(`l_${idx}`);
+      blocks.push(
+        <h4 key={`h_${idx}`} className="text-[13px] font-extrabold text-stone-900 mt-2 mb-1">
+          {renderInlineMarkdown(headingMatch[1])}
+        </h4>
+      );
+      return;
+    }
+    const bulletMatch = line.match(/^[-*•]\s+(.+)$/);
+    if (bulletMatch) {
+      if (listType !== "ul") {
+        flushList(`l_${idx}`);
+        listType = "ul";
+      }
+      listItems.push(<li key={`li_${idx}`}>{renderInlineMarkdown(bulletMatch[1])}</li>);
+      return;
+    }
+    const numMatch = line.match(/^\d+\.\s+(.+)$/);
+    if (numMatch) {
+      if (listType !== "ol") {
+        flushList(`l_${idx}`);
+        listType = "ol";
+      }
+      listItems.push(<li key={`li_${idx}`}>{renderInlineMarkdown(numMatch[1])}</li>);
+      return;
+    }
+    flushList(`l_${idx}`);
+    blocks.push(
+      <p key={`p_${idx}`} className="my-1 leading-relaxed">
+        {renderInlineMarkdown(line)}
+      </p>
+    );
+  });
+
+  flushList("l_end");
+  return <div className="space-y-0.5">{blocks}</div>;
 }
 
 function ToolTraceAccordion({ tools }: { tools: ToolCallItem[] }) {
@@ -148,7 +234,7 @@ function ToolTraceAccordion({ tools }: { tools: ToolCallItem[] }) {
                   )}
                 </div>
                 {typeof t.latencyMs === "number" && (
-                  <span className="text-stone-400 font-mono">{t.latencyMs}ms</span>
+                  <span className="text-stone-400 font-mono">{formatLatency(t.latencyMs)}</span>
                 )}
               </div>
               {Object.keys(t.args || {}).length > 0 && (
@@ -188,7 +274,9 @@ export function GenieWorkspace() {
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (messages.length > 0 || sending) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [messages, sending]);
 
   useEffect(() => {
@@ -501,12 +589,27 @@ export function GenieWorkspace() {
             </div>
             <div className="grid sm:grid-cols-3 gap-3 pt-2">
               {[
-                { title: "Allergen & Diet Code Guards", desc: "Hard-blocked in Commerce API & MCP, not just prompts." },
-                { title: "Cryptographic Confirm ID", desc: "SHA-256 cart hash + 5m expiry prevents replays & bypass." },
-                { title: "Prompt Injection Shield", desc: "Neutralizes all 8 malicious restaurant descriptions." },
+                {
+                  title: "Allergen & Diet Code Guards",
+                  desc: "Hard-blocked in Commerce API & MCP, not just prompts.",
+                  Icon: AlertOctagon,
+                  color: "text-rose-600",
+                },
+                {
+                  title: "Cryptographic Confirm ID",
+                  desc: "SHA-256 cart hash + 5m expiry prevents replays & bypass.",
+                  Icon: KeyRound,
+                  color: "text-[#FC8019]",
+                },
+                {
+                  title: "Prompt Injection Shield",
+                  desc: "Neutralizes all 8 malicious restaurant descriptions.",
+                  Icon: ShieldCheck,
+                  color: "text-emerald-600",
+                },
               ].map((f) => (
-                <div key={f.title} className="rounded-xl bg-white border border-[#E7E2DA] p-3.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 mb-1.5" />
+                <div key={f.title} className="rounded-xl bg-white border border-[#E7E2DA] p-3.5 hover:border-orange-200 transition-colors">
+                  <f.Icon className={`w-4 h-4 ${f.color} mb-1.5`} />
                   <p className="text-xs font-extrabold text-stone-900">{f.title}</p>
                   <p className="text-[11px] text-stone-500 mt-1">{f.desc}</p>
                 </div>
@@ -662,29 +765,32 @@ export function GenieWorkspace() {
       </aside>
 
       {/* CENTER: Streaming Genie Chat */}
-      <section className="lg:col-span-6 bg-white rounded-2xl border border-[#E7E2DA] flex flex-col h-[calc(100vh-104px)] shadow-[0_2px_12px_rgba(28,25,23,0.04)] overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#EFEBE4] flex items-center justify-between bg-[#FFFCF9]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#FC8019] to-[#E05E00] flex items-center justify-center">
+      <section className="lg:col-span-6 bg-white rounded-2xl border border-[#E7E2DA] flex flex-col h-[calc(100dvh-100px)] lg:h-[calc(100vh-104px)] shadow-[0_2px_12px_rgba(28,25,23,0.04)] overflow-hidden min-w-0">
+        <div className="px-3 sm:px-4 py-3 border-b border-[#EFEBE4] flex items-center justify-between gap-2 bg-[#FFFCF9]">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#FC8019] to-[#E05E00] flex items-center justify-center shrink-0">
               <Sparkles className="w-4 h-4 text-white" />
             </div>
-            <div>
-              <h1 className="text-sm font-extrabold text-stone-900 leading-none">
-                Genie · MCP Ordering Agent
+            <div className="min-w-0">
+              <h1 className="text-sm font-extrabold text-stone-900 leading-none truncate">
+                Genie <span className="hidden sm:inline">· MCP Agent</span>
               </h1>
-              <p className="text-[11px] text-stone-500 mt-0.5 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Dogfooding live <code className="font-mono">/mcp</code> tools · English & Hinglish
+              <p className="text-[11px] text-stone-500 mt-1 flex items-center gap-1 whitespace-nowrap truncate">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                <span className="sm:hidden">Live /mcp · Hinglish</span>
+                <span className="hidden sm:inline">
+                  Live <code className="font-mono">/mcp</code> tools · English & Hinglish
+                </span>
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 relative">
+          <div className="flex items-center gap-1.5 relative shrink-0">
             {recentConvs.length > 0 && (
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setShowHistory(!showHistory)}
-                  className="px-2.5 py-1.5 rounded-xl border border-stone-200 text-[11px] font-bold text-stone-600 hover:bg-stone-50 transition-colors cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl border border-stone-200 text-[11px] font-bold text-stone-600 hover:bg-stone-50 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Chats ({recentConvs.length})
                 </button>
@@ -729,7 +835,7 @@ export function GenieWorkspace() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        <div className={`flex-1 px-4 py-4 space-y-4 ${messages.length > 0 ? "overflow-y-auto" : "overflow-hidden"}`}>
           {messages.length === 0 && (
             <div className="h-full flex flex-col items-center justify-center text-center px-4 py-10 space-y-4">
               <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FFF2E6] to-orange-100 border border-orange-200 flex items-center justify-center">
@@ -776,9 +882,9 @@ export function GenieWorkspace() {
                   )}
 
                   {(m.content || m.streaming) && (
-                    <div className="rounded-2xl rounded-bl-sm bg-[#F8F5F0] border border-[#EAE4DB] px-4 py-3 text-sm text-stone-800 leading-relaxed whitespace-pre-wrap">
+                    <div className="rounded-2xl rounded-bl-sm bg-[#F8F5F0] border border-[#EAE4DB] px-4 py-3 text-sm text-stone-800 leading-relaxed">
                       {m.content ? (
-                        renderSimpleMarkdown(m.content)
+                        renderRichMarkdown(m.content)
                       ) : (
                         <span className="inline-flex items-center gap-2 text-stone-500">
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FC8019]" />
@@ -787,7 +893,7 @@ export function GenieWorkspace() {
                       )}
                       {m.latencyMs !== undefined && !m.streaming && (
                         <p className="text-[10px] text-stone-400 mt-1.5 font-mono">
-                          {m.latencyMs}ms
+                          {formatLatency(m.latencyMs)}
                         </p>
                       )}
                     </div>
@@ -892,8 +998,9 @@ export function GenieWorkspace() {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask Genie… e.g. 'spicy veg under ₹300 in 30 min' or 'haan kar do'"
-            className="flex-1 bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#FC8019] focus:ring-2 focus:ring-orange-100 transition-all"
+            placeholder="Ask Genie for food or 'haan kar do'..."
+            aria-label="Message Genie"
+            className="flex-1 min-w-0 bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#FC8019] focus:ring-2 focus:ring-orange-100 transition-all"
           />
           <button
             type="submit"
@@ -907,7 +1014,7 @@ export function GenieWorkspace() {
       </section>
 
       {/* RIGHT: Live Cart Panel */}
-      <aside className="lg:col-span-3">
+      <aside className="lg:col-span-3 min-w-0">
         <LiveCartPanel
           onAskGenie={(t) => void sendMessage(t)}
           onPreviewGenerated={(preview) => {

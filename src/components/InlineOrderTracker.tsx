@@ -26,24 +26,40 @@ export function InlineOrderTracker({
   const [live, setLive] = useState(false);
 
   useEffect(() => {
-    const es = new EventSource(`/api/orders/${orderId}/stream`);
-    setLive(true);
-    es.addEventListener("order", (e) => {
-      try {
-        const data = JSON.parse((e as MessageEvent).data) as TrackedOrder;
-        setOrder(data);
-        if (data.status === "DELIVERED" || data.status === "CANCELLED") {
-          setLive(false);
-          es.close();
+    let closedByUs = false;
+    let es: EventSource | null = null;
+
+    const connect = () => {
+      if (closedByUs) return;
+      es = new EventSource(`/api/orders/${orderId}/stream`);
+      setLive(true);
+      es.addEventListener("order", (e) => {
+        try {
+          const data = JSON.parse((e as MessageEvent).data) as TrackedOrder;
+          setOrder(data);
+          if (data.status === "DELIVERED" || data.status === "CANCELLED") {
+            closedByUs = true;
+            setLive(false);
+            es?.close();
+          }
+        } catch {}
+      });
+      es.addEventListener("reconnect", () => {
+        es?.close();
+        if (!closedByUs) {
+          setTimeout(connect, 1000);
         }
-      } catch {}
-    });
-    es.onerror = () => {
-      setLive(false);
-      es.close();
+      });
+      es.onerror = () => {
+        setLive(false);
+        es?.close();
+      };
     };
+
+    connect();
     return () => {
-      es.close();
+      closedByUs = true;
+      es?.close();
     };
   }, [orderId]);
 

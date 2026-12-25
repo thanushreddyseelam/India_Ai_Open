@@ -136,10 +136,10 @@ export default function ProfilePage() {
   );
 
   return (
-    <div className="max-w-5xl mx-auto w-full px-4 sm:px-6 py-8 grid lg:grid-cols-12 gap-6">
+    <div className="max-w-5xl mx-auto w-full px-4 sm:px-6 py-8 grid lg:grid-cols-12 gap-6 overflow-x-clip">
       <form
         onSubmit={(e) => void handleSave(e)}
-        className="lg:col-span-6 bg-white rounded-3xl border border-[#E7E2DA] p-6 space-y-4 shadow-sm h-fit"
+        className="lg:col-span-6 min-w-0 bg-white rounded-3xl border border-[#E7E2DA] p-5 sm:p-6 space-y-4 shadow-sm h-fit"
       >
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-5 h-5 text-emerald-600" />
@@ -207,13 +207,13 @@ export default function ProfilePage() {
                 type="button"
                 key={d}
                 onClick={() => setDiet(d)}
-                className={`py-2 rounded-xl border text-xs font-bold cursor-pointer ${
+                className={`py-2 rounded-xl border text-xs font-bold cursor-pointer whitespace-nowrap ${
                   diet === d
                     ? "bg-[#FFF2E6] border-[#FC8019] text-[#D46205]"
                     : "bg-white border-stone-200 text-stone-600"
                 }`}
               >
-                {d === "eggetarian" ? "Egg" : d === "nonveg" ? "Non-veg" : d.toUpperCase()}
+                {d === "eggetarian" ? "Egg" : d === "nonveg" ? "Non-veg" : d === "veg" ? "Veg" : "Jain"}
               </button>
             ))}
           </div>
@@ -259,27 +259,29 @@ export default function ProfilePage() {
       </form>
 
       {/* MCP Connection Studio */}
-      <div className="lg:col-span-6 space-y-4">
-        <div className="bg-stone-900 text-stone-100 rounded-3xl p-6 space-y-4 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Terminal className="w-5 h-5 text-[#FC8019]" />
-              <h2 className="text-lg font-extrabold">MCP Connection Studio</h2>
+      <div className="lg:col-span-6 min-w-0 space-y-4">
+        <div className="bg-stone-900 text-stone-100 rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0">
+              <Terminal className="w-5 h-5 text-[#FC8019] shrink-0" />
+              <h2 className="text-base sm:text-lg font-extrabold truncate">MCP Connection Studio</h2>
             </div>
-            <span className="px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700 text-[10px] font-bold">
+            <span className="px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700 text-[10px] font-bold whitespace-nowrap shrink-0">
               Streamable HTTP
             </span>
           </div>
 
           <div className="space-y-1.5">
             <p className="text-xs text-stone-400 font-semibold">Remote MCP Endpoint</p>
-            <div className="flex items-center gap-2">
-              <code className="flex-1 px-3 py-2 rounded-xl bg-stone-800 text-orange-300 text-xs font-mono truncate">
+            <div className="flex items-center gap-2 min-w-0">
+              <code className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-stone-800 text-orange-300 text-xs font-mono truncate">
                 {mcpUrl}
               </code>
               <button
                 onClick={() => void copy("url", mcpUrl)}
-                className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 cursor-pointer"
+                aria-label="Copy MCP endpoint URL"
+                title="Copy MCP endpoint URL"
+                className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 cursor-pointer shrink-0"
               >
                 {copiedKey === "url" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
               </button>
@@ -302,7 +304,9 @@ export default function ProfilePage() {
                 </code>
                 <button
                   onClick={() => void copy("tok", mcpToken)}
-                  className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 cursor-pointer"
+                  aria-label="Copy bearer token"
+                  title="Copy bearer token"
+                  className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 cursor-pointer shrink-0"
                 >
                   {copiedKey === "tok" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
                 </button>
@@ -320,7 +324,7 @@ export default function ProfilePage() {
                 {copiedKey === "cursor" ? "Copied!" : "Copy JSON"}
               </button>
             </div>
-            <pre className="p-3 rounded-xl bg-stone-950 text-[11px] font-mono text-stone-300 overflow-x-auto">
+            <pre className="p-3 rounded-xl bg-stone-950 text-[11px] font-mono text-stone-300 overflow-x-auto max-w-full">
               {cursorConfig}
             </pre>
           </div>
@@ -335,7 +339,7 @@ export default function ProfilePage() {
                 {copiedKey === "claude" ? "Copied!" : "Copy JSON"}
               </button>
             </div>
-            <pre className="p-3 rounded-xl bg-stone-950 text-[11px] font-mono text-stone-300 overflow-x-auto">
+            <pre className="p-3 rounded-xl bg-stone-950 text-[11px] font-mono text-stone-300 overflow-x-auto max-w-full">
               {claudeConfig}
             </pre>
           </div>
