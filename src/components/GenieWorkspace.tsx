@@ -271,7 +271,8 @@ export function GenieWorkspace() {
   const [recentConvs, setRecentConvs] = useState<{ id: string; title: string }[]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const recognitionRef = useRef<{ stop: () => void; abort?: () => void } | null>(null);
+  const voiceBaseRef = useRef<string>("");
 
   useEffect(() => {
     if (messages.length > 0 || sending) {
@@ -332,43 +333,76 @@ export function GenieWorkspace() {
       setVoiceActive(false);
       return;
     }
+    type SpeechRec = {
+      lang: string;
+      continuous: boolean;
+      interimResults: boolean;
+      maxAlternatives: number;
+      onresult: (e: {
+        resultIndex: number;
+        results: ArrayLike<{ isFinal: boolean; [k: number]: { transcript: string } }>;
+      }) => void;
+      onend: () => void;
+      onerror: () => void;
+      start: () => void;
+      stop: () => void;
+      abort: () => void;
+    };
     const w = window as unknown as {
-      SpeechRecognition?: new () => {
-        lang: string;
-        interimResults: boolean;
-        onresult: (e: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void;
-        onend: () => void;
-        onerror: () => void;
-        start: () => void;
-        stop: () => void;
-      };
-      webkitSpeechRecognition?: new () => {
-        lang: string;
-        interimResults: boolean;
-        onresult: (e: { results: { [k: number]: { [k: number]: { transcript: string } } } }) => void;
-        onend: () => void;
-        onerror: () => void;
-        start: () => void;
-        stop: () => void;
-      };
+      SpeechRecognition?: new () => SpeechRec;
+      webkitSpeechRecognition?: new () => SpeechRec;
     };
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
       alert("Voice input requires Chrome or Edge (Web Speech API).");
       return;
     }
+
+    // Snapshot existing text once; rebuild full utterance on each onresult so words never duplicate!
+    voiceBaseRef.current = input.trim();
     const rec = new SR();
     rec.lang = "en-IN";
-    rec.interimResults = false;
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
     rec.onresult = (e) => {
-      const transcript = e.results?.[0]?.[0]?.transcript;
-      if (transcript) setInput((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      const segments: string[] = [];
+      for (let i = 0; i < e.results.length; i++) {
+        const piece = e.results[i]?.[0]?.transcript?.trim() ?? "";
+        if (!piece) continue;
+        const prev = segments[segments.length - 1];
+        // Guard against Chrome builds that emit cumulative duplicate segments
+        if (prev && piece.toLowerCase().startsWith(prev.toLowerCase())) {
+          segments[segments.length - 1] = piece;
+        } else if (prev && prev.toLowerCase() === piece.toLowerCase()) {
+          continue;
+        } else {
+          segments.push(piece);
+        }
+      }
+      const spoken = segments.join(" ").trim();
+      const base = voiceBaseRef.current;
+      if (spoken) {
+        setInput(base ? `${base} ${spoken}` : spoken);
+      }
     };
-    rec.onend = () => setVoiceActive(false);
-    rec.onerror = () => setVoiceActive(false);
+    rec.onend = () => {
+      setVoiceActive(false);
+      recognitionRef.current = null;
+    };
+    rec.onerror = () => {
+      setVoiceActive(false);
+      recognitionRef.current = null;
+    };
     recognitionRef.current = rec;
     setVoiceActive(true);
-    rec.start();
+    try {
+      rec.start();
+    } catch {
+      setVoiceActive(false);
+      recognitionRef.current = null;
+    }
   };
 
   const handleDemoLogin = async (email: string, password: string) => {
@@ -388,6 +422,11 @@ export function GenieWorkspace() {
   const sendMessage = async (textOverride?: string) => {
     const text = (textOverride ?? input).trim();
     if (!text || sending || !user) return;
+    if (voiceActive) {
+      recognitionRef.current?.stop();
+      setVoiceActive(false);
+    }
+    voiceBaseRef.current = "";
     setInput("");
     setSending(true);
 
