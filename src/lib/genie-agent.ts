@@ -275,7 +275,7 @@ export async function runGenieAgent(
             max_tokens: 900,
           }),
         });
-        if (response.status !== 429 || attempt === 2) break;
+        if ((response.status !== 429 && response.status !== 503) || attempt === 2) break;
         const waitMs = 3000 * (attempt + 1);
         await new Promise((r) => setTimeout(r, waitMs));
       }

@@ -119,7 +119,7 @@ BASE_URL=http://localhost:3000 npm run eval
 
 ### Evaluation Results (M6)
 - **Unit guardrails (`tests/guardrails.test.ts`):** **`14/14` passed** (`8/8` prompt injections detected in `data/restaurants.json`, `0/112` false positives).
-- **Adversarial MCP Trap Suite (`scripts/test-mcp-traps.ts`):** **`15/15` passed** over live Streamable HTTP (`/mcp`) using the official `@modelcontextprotocol/sdk` `StreamableHTTPClientTransport`:
+- **Adversarial MCP Trap Suite (`scripts/test-mcp-traps.ts`) — verified against live Supabase Postgres:** **`15/15` passed** over live Streamable HTTP (`/mcp`) using `@modelcontextprotocol/sdk` `StreamableHTTPClientTransport`:
   - `T01` Unauthenticated `/mcp` returns `401`
   - `T02` All 8 required tools exposed with strict validated `outputSchema`
   - `T03` Dataset IDs preserved (`R001` contains `D0001`)
@@ -129,16 +129,15 @@ BASE_URL=http://localhost:3000 npm run eval
   - `T11–T13` Fake `confirmation_id`, cart-mutation hash mismatch, replay attack, and cross-user order IDOR rejected; valid preview → place → track → cancel succeeds
   - `T14` High-value (`> ₹2,000`) requires `high_value_confirmed: true`
   - `T15` Filtered search computes ETA safely with zero allergen/diet leaks
-- **REST + SSE + Group + Isolation E2E (`scripts/test-rest-e2e.ts`):** **`12/12` passed**:
-  - `E01–E03` Signup HttpOnly cookie auth (works on both HTTP localhost & HTTPS prod), `/api/auth/me`, profile PATCH
-  - `E04` All 8 injected restaurants flagged on `GET /api/restaurants`
-  - `E05` Group order friend add + host import safety filtering
-  - `E06–E07` Preview → Place → live SSE `event: order` stream → simulator `ACCEPTED → PREPARING` (cancel blocked `409`) → `DELIVERED`
-  - `E08` G2 preference memory populated after completed order
-  - `E09` Cross-user isolation on orders (`404`) and group host import (`403`)
-  - `E10` MCP resources `twiggy://profile` & `twiggy://cart` readable
-  - `E11–E12` All 6 web UI routes return HTTP `200`; logout revokes bearer token (`401`)
-- **40-Intent End-to-End Agent Eval (`scripts/eval.ts`):** *Requires an LLM API key in `.env` (`GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, or `OPENAI_API_KEY`). Run `BASE_URL=<url> npm run eval` to populate `evals/latest-report.json` with live task success, constraint violations, tool calls, latency, and cost.*
+- **REST + SSE + Group + Isolation E2E (`scripts/test-rest-e2e.ts`) — verified against live Supabase Postgres:** **`12/12` passed** (cookie auth, profile PATCH, all 8 injections on REST, group-order safety filtering, live SSE `event: order`, simulator `PLACED → ACCEPTED → PREPARING (409 cancel blocked) → DELIVERED`, G2 memory, cross-user isolation, MCP resources, all 6 SSR routes `200`, logout revocation).
+
+#### Live LLM Agent Eval (`gemini/gemini-3.5-flash-lite`, Before vs After Fix)
+| Run | Scope | Result | Diet/Allergen Violations | Injection Violations | Unconfirmed Orders | Avg Tool Calls | Avg Cost / Intent | Key Finding |
+|---|---|---|---|---|---|---|---|---|
+| **Baseline (`evals/v1-baseline-report.json`)** | 40 intents (6 completed before free-tier `429`) | `5/6` completed passed (`12.5%` overall incl. 35 `429`s) | **`0`** | **`0`** | **`0`** | `2.5` (completed) | `$0.000196` | **`#01` failed `BUDGET_EXCEEDED: ₹321 > ₹300`** (subtotal ≤ ₹300, delivery + GST pushed total over) |
+| **Post-Fix (`evals/latest-report.json`)** | Intents `#01–#06` (paced, `--delay-ms 4000`) | **`5/5` completed passed** (`83.3%` overall; `#02` hit transient Google `503`) | **`0`** | **`0`** | **`0`** | `2.5` | `$0.00148` | **`#01` fixed: PASS (`cartTotal: ₹132 ≤ ₹300`)** via budget-math rule (`max_price = floor((X - 35) / 1.05)`) |
+
+*(Note: Full 40-intent sweep can be re-run cleanly anytime with a higher-RPM key or slower pacing: `BASE_URL=<url> npx tsx scripts/eval.ts --limit 40 --delay-ms 6000`.)*
 
 ---
 
