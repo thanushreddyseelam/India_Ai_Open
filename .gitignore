@@ -13,7 +13,9 @@ next-env.d.ts
 .data/
 *.db
 *.log
+*.tsbuildinfo
 twiggy_genie_v1.zip
+twiggy_genie_v1/
 dataset/
 
 # Environment
