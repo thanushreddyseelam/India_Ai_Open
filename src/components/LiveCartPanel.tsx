@@ -340,7 +340,7 @@ export function LiveCartPanel({
           <button
             disabled={previewBusy}
             onClick={() => void handlePreview()}
-            className="w-full py-2.5 rounded-xl bg-[#FC8019] hover:bg-[#E06A08] text-white text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+            className="btn-shimmer w-full py-2.5 rounded-xl text-white text-sm font-bold shadow-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
           >
             {previewBusy && <Loader2 className="w-4 h-4 animate-spin" />}
             Preview & Confirm Order
@@ -348,7 +348,7 @@ export function LiveCartPanel({
           <button
             disabled={groupBusy}
             onClick={() => void handleShareGroup()}
-            className="w-full py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            className="btn-tactile w-full py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Users className="w-3.5 h-3.5" />
             {groupBusy ? "Creating link..." : "Start Group Order Link"}

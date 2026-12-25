@@ -597,37 +597,37 @@ export function GenieWorkspace() {
   // Polished signed-out landing with instant 1-click demo personas (incognito friendly!)
   if (!user) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 w-full">
-        <div className="grid lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF2E6] border border-orange-200 text-[#D46205] text-xs font-bold">
-              <Zap className="w-3.5 h-3.5" />
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-14 lg:py-16 w-full">
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-7 space-y-5 sm:space-y-6 animate-fade-up">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF2E6] border border-orange-200 text-[#D46205] text-[11px] sm:text-xs font-bold shadow-xs">
+              <Zap className="w-3.5 h-3.5 animate-pulse" />
               India AI Open 2026 · Remote Streamable HTTP MCP Server
             </div>
-            <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-stone-900 leading-[1.1]">
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-stone-900 leading-[1.12]">
               Order food from <span className="text-[#FC8019]">any AI assistant</span>, safely, every time.
             </h1>
-            <p className="text-base sm:text-lg text-stone-600 leading-relaxed max-w-2xl">
+            <p className="text-sm sm:text-lg text-stone-600 leading-relaxed max-w-2xl">
               Twiggy Genie exposes 120 restaurants and 3,000 dishes across 6 Indian cities over{" "}
-              <code className="px-1.5 py-0.5 rounded bg-stone-200/70 text-stone-800 text-sm font-mono">/mcp</code>{" "}
+              <code className="px-1.5 py-0.5 rounded bg-stone-200/70 text-stone-800 text-xs sm:text-sm font-mono">/mcp</code>{" "}
               with code-enforced allergen, diet, confirmation-hash, high-value (&gt;₹2,000), and prompt-injection guardrails.
             </p>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3">
               <Link
                 href="/auth"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#FC8019] hover:bg-[#E06A08] text-white font-bold shadow-sm shadow-orange-200 transition-colors"
+                className="btn-shimmer inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-white font-bold shadow-sm shadow-orange-200 w-full sm:w-auto"
               >
                 Create Account
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/restaurants"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 font-bold transition-colors"
+                className="btn-tactile inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 font-bold w-full sm:w-auto"
               >
                 Browse 120 Restaurants
               </Link>
             </div>
-            <div className="grid sm:grid-cols-3 gap-3 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
               {[
                 {
                   title: "Allergen & Diet Code Guards",
@@ -647,8 +647,12 @@ export function GenieWorkspace() {
                   Icon: ShieldCheck,
                   color: "text-emerald-600",
                 },
-              ].map((f) => (
-                <div key={f.title} className="rounded-xl bg-white border border-[#E7E2DA] p-3.5 hover:border-orange-200 transition-colors">
+              ].map((f, idx) => (
+                <div
+                  key={f.title}
+                  style={{ animationDelay: `${idx * 80}ms` }}
+                  className="card-hover animate-fade-up rounded-xl bg-white border border-[#E7E2DA] p-3.5 hover:border-orange-200"
+                >
                   <f.Icon className={`w-4 h-4 ${f.color} mb-1.5`} />
                   <p className="text-xs font-extrabold text-stone-900">{f.title}</p>
                   <p className="text-[11px] text-stone-500 mt-1">{f.desc}</p>
@@ -657,8 +661,8 @@ export function GenieWorkspace() {
             </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <div className="rounded-3xl bg-white border border-[#E7E2DA] p-6 shadow-[0_8px_32px_rgba(28,25,23,0.06)] space-y-4">
+          <div className="lg:col-span-5 animate-fade-up" style={{ animationDelay: "120ms" }}>
+            <div className="rounded-3xl bg-white border border-[#E7E2DA] p-5 sm:p-6 shadow-[0_12px_40px_rgba(28,25,23,0.07)] space-y-4">
               <div>
                 <h2 className="text-lg font-extrabold text-stone-900">Try a 1-click Demo Persona</h2>
                 <p className="text-xs text-stone-500 mt-0.5">
@@ -671,10 +675,10 @@ export function GenieWorkspace() {
                     key={p.email}
                     disabled={demoLoading !== null}
                     onClick={() => void handleDemoLogin(p.email, p.password)}
-                    className="w-full text-left p-3.5 rounded-2xl border border-stone-200 hover:border-[#FC8019] hover:bg-[#FFFAF5] transition-all flex items-center justify-between gap-3 cursor-pointer"
+                    className="btn-tactile w-full text-left p-3.5 rounded-2xl border border-stone-200 hover:border-[#FC8019] hover:bg-[#FFFAF5] hover:shadow-sm flex items-center justify-between gap-3 cursor-pointer"
                   >
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-sm font-bold text-stone-900">{p.name}</span>
                         <DietBadge diet={p.diet} />
                       </div>
@@ -683,15 +687,15 @@ export function GenieWorkspace() {
                       </p>
                     </div>
                     {demoLoading === p.email ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-[#FC8019]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-[#FC8019] shrink-0" />
                     ) : (
-                      <ArrowRight className="w-4 h-4 text-stone-400" />
+                      <ArrowRight className="w-4 h-4 text-stone-400 shrink-0" />
                     )}
                   </button>
                 ))}
               </div>
-              <div className="pt-3 border-t border-stone-100 text-[11px] text-stone-500 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-stone-400" />
+              <div className="pt-3 border-t border-stone-100 text-[11px] text-stone-500 flex items-center gap-1.5 flex-wrap">
+                <Lock className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                 Automated evaluators: <code className="font-mono text-stone-700">POST /api/eval/token</code>
               </div>
             </div>
@@ -839,7 +843,7 @@ export function GenieWorkspace() {
       <section
         className={`${
           mobileTab === "chat" ? "flex" : "hidden"
-        } lg:flex lg:col-span-6 bg-white rounded-2xl border border-[#E7E2DA] flex-col h-[calc(100dvh-140px)] lg:h-[calc(100vh-100px)] shadow-[0_2px_12px_rgba(28,25,23,0.04)] overflow-hidden min-w-0`}
+        } lg:flex lg:col-span-6 bg-white rounded-2xl border border-[#E7E2DA] flex-col h-[calc(100dvh-196px)] sm:h-[calc(100dvh-144px)] lg:h-[calc(100vh-100px)] shadow-[0_2px_12px_rgba(28,25,23,0.04)] overflow-hidden min-w-0 animate-fade-up`}
       >
         <div className="px-3 sm:px-4 py-3 border-b border-[#EFEBE4] flex items-center justify-between gap-2 bg-[#FFFCF9]">
           <div className="flex items-center gap-2 min-w-0">
@@ -913,7 +917,7 @@ export function GenieWorkspace() {
         <div className={`flex-1 px-4 py-4 space-y-4 ${messages.length > 0 ? "overflow-y-auto" : "overflow-hidden"}`}>
           {messages.length === 0 && (
             <div className="h-full flex flex-col items-center justify-center text-center px-4 py-10 space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FFF2E6] to-orange-100 border border-orange-200 flex items-center justify-center">
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#FFF2E6] to-orange-100 border border-orange-200 flex items-center justify-center animate-float-soft shadow-sm">
                 <Sparkles className="w-7 h-7 text-[#FC8019]" />
               </div>
               <div className="max-w-md space-y-1.5">
@@ -944,7 +948,7 @@ export function GenieWorkspace() {
           {messages.map((m) => (
             <div
               key={m.id}
-              className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
+              className={`flex flex-col animate-pop-in ${m.role === "user" ? "items-end" : "items-start"}`}
             >
               {m.role === "user" ? (
                 <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-stone-900 text-white px-4 py-2.5 text-sm leading-relaxed shadow-sm">
@@ -1061,10 +1065,11 @@ export function GenieWorkspace() {
           <button
             type="button"
             onClick={toggleVoice}
+            aria-label={voiceActive ? "Stop voice input" : "Start voice input"}
             title="Voice ordering (Speech-to-Text)"
-            className={`p-2.5 rounded-xl border transition-all shrink-0 cursor-pointer ${
+            className={`btn-tactile p-2.5 rounded-xl border shrink-0 cursor-pointer ${
               voiceActive
-                ? "bg-rose-500 border-rose-500 text-white animate-pulse"
+                ? "bg-rose-500 border-rose-500 text-white animate-mic-ripple"
                 : "border-stone-200 bg-white text-stone-600 hover:bg-stone-50"
             }`}
           >
@@ -1080,7 +1085,7 @@ export function GenieWorkspace() {
           <button
             type="submit"
             disabled={sending || !input.trim()}
-            className="px-4 py-2.5 rounded-xl bg-[#FC8019] hover:bg-[#E06A08] text-white text-sm font-bold flex items-center gap-1.5 transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
+            className="btn-shimmer px-4 py-2.5 rounded-xl text-white text-sm font-bold flex items-center gap-1.5 disabled:opacity-50 shrink-0 cursor-pointer"
           >
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             <span className="hidden sm:inline">Send</span>

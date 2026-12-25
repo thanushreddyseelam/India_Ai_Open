@@ -251,7 +251,7 @@ export default function ProfilePage() {
         <button
           type="submit"
           disabled={saving}
-          className="w-full py-2.5 rounded-xl bg-[#FC8019] hover:bg-[#E06A08] text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
+          className="btn-shimmer w-full py-2.5 rounded-xl text-white text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Save Profile
@@ -292,7 +292,7 @@ export default function ProfilePage() {
             <button
               disabled={genBusy}
               onClick={() => void generateToken()}
-              className="w-full py-2.5 rounded-xl bg-[#FC8019] hover:bg-[#E06A08] text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+              className="btn-shimmer w-full py-2.5 rounded-xl text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
             >
               {genBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
               Generate Personal MCP Bearer Token

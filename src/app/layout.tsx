@@ -27,7 +27,7 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#1C1917]">
         <AppProvider>
           <Navbar />
-          <main className="flex-1 flex flex-col">{children}</main>
+          <main className="flex-1 flex flex-col pb-20 sm:pb-0">{children}</main>
         </AppProvider>
       </body>
     </html>

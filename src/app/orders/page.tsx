@@ -124,7 +124,7 @@ export default function OrdersPage() {
           {orders.map((o) => (
             <div
               key={o.id}
-              className="bg-white rounded-2xl border border-[#E7E2DA] p-5 space-y-4 shadow-sm"
+              className="card-hover animate-fade-up bg-white rounded-2xl border border-[#E7E2DA] p-4 sm:p-5 space-y-4 shadow-sm"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>

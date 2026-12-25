@@ -275,7 +275,7 @@ export default function RestaurantsPage() {
             <button
               key={r.id}
               onClick={() => void openMenu(r)}
-              className={`text-left bg-white rounded-2xl border p-4 transition-all hover:shadow-md hover:border-orange-300 cursor-pointer flex flex-col justify-between gap-3 ${
+              className={`card-hover btn-tactile text-left bg-white rounded-2xl border p-4 hover:border-orange-300 cursor-pointer flex flex-col justify-between gap-3 ${
                 r.isOpen ? "border-[#E7E2DA]" : "border-stone-200 opacity-75"
               }`}
             >
@@ -326,8 +326,8 @@ export default function RestaurantsPage() {
 
       {/* Menu Drawer */}
       {selectedRest && (
-        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] flex justify-end">
-          <div className="bg-white w-full sm:max-w-xl h-full flex flex-col shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex justify-end animate-fade-in">
+          <div className="bg-white w-full sm:max-w-xl h-full flex flex-col shadow-2xl animate-slide-in-right">
             <div className="p-5 border-b border-stone-200 flex items-start justify-between gap-4 bg-[#FFFCF9]">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -427,7 +427,7 @@ export default function RestaurantsPage() {
                           ? "Click to verify allergen/diet guardrail block"
                           : "Add to cart"
                       }
-                      className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 transition-colors cursor-pointer ${
+                      className={`btn-tactile px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer ${
                         d.safeForUser && selectedRest.isOpen
                           ? "bg-[#FFF2E6] hover:bg-[#FC8019] text-[#D46205] hover:text-white border border-orange-200"
                           : "bg-white hover:bg-rose-100 text-rose-700 border border-rose-200"
