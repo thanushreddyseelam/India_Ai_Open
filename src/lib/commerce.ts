@@ -804,9 +804,21 @@ export async function previewOrder(user: SafeUser) {
   });
 
   const confirmationId = `cnf_${crypto.randomUUID()}`;
-  const expiresAt = new Date(Date.now() + CONFIRMATION_TTL_MS);
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + CONFIRMATION_TTL_MS);
 
   const db = await getDb();
+  // Invalidate any prior unused confirmations for this user so old IDs cannot be reused
+  await db
+    .update(schema.orderConfirmations)
+    .set({ usedAt: now })
+    .where(
+      and(
+        eq(schema.orderConfirmations.userId, user.id),
+        isNull(schema.orderConfirmations.usedAt)
+      )
+    );
+
   await db.insert(schema.orderConfirmations).values({
     id: confirmationId,
     userId: user.id,
@@ -972,25 +984,33 @@ export async function placeOrder(
     );
   }
 
-  // Atomically consume confirmation_id (checking ownership, unused, AND unexpired!) to prevent replay / TOCTOU races
+  // Atomically consume ALL unused confirmations for this user so concurrent place_order
+  // calls cannot create multiple orders, and succeed only if confirmationId was among them.
+  const now = new Date();
   const consumed = await db
     .update(schema.orderConfirmations)
-    .set({ usedAt: new Date() })
+    .set({ usedAt: now })
     .where(
       and(
-        eq(schema.orderConfirmations.id, confirmationId),
         eq(schema.orderConfirmations.userId, user.id),
-        isNull(schema.orderConfirmations.usedAt),
-        gt(schema.orderConfirmations.expiresAt, new Date())
+        isNull(schema.orderConfirmations.usedAt)
       )
     )
     .returning();
 
-  if (consumed.length === 0) {
+  const consumedTarget = consumed.find((c) => c.id === confirmationId);
+  if (!consumedTarget) {
     throw new TwiggyError(
       "CONFIRMATION_ALREADY_USED",
       "Confirmation ID was already consumed.",
       409
+    );
+  }
+  if (consumedTarget.expiresAt.getTime() <= now.getTime()) {
+    throw new TwiggyError(
+      "CONFIRMATION_EXPIRED",
+      "This confirmation ID has expired. Call preview_order again to get a fresh one.",
+      410
     );
   }
 
