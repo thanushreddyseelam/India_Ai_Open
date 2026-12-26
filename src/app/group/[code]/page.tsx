@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "motion/react";
 import { Users, Plus, Loader2, CheckCircle2, ShoppingCart, AlertCircle } from "lucide-react";
 import { VegDot } from "@/components/FoodBadges";
 import { useApp } from "@/components/AppProvider";
@@ -206,27 +207,38 @@ export default function GroupOrderPage() {
             </p>
           ) : (
             <div className="space-y-2.5">
-              {data.items.map((it) => (
-                <div
-                  key={it.id}
-                  className="flex justify-between items-center text-xs border-b border-[var(--border-subtle)] pb-2 gap-2"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-7 h-7 rounded-full bg-[var(--violet-soft)] border border-[var(--border)] flex items-center justify-center text-[11px] font-bold text-[var(--violet-text)] shrink-0">
-                      {it.memberName.slice(0, 1).toUpperCase()}
+              <AnimatePresence initial={false}>
+                {data.items.map((it) => (
+                  <motion.div
+                    key={it.id}
+                    initial={{ opacity: 0, scale: 0.9, y: 8 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    transition={{ type: "spring", stiffness: 420, damping: 24 }}
+                    className="flex justify-between items-center text-xs border-b border-[var(--border-subtle)] pb-2 gap-2"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <motion.div
+                        initial={{ scale: 0 }}
+                        animate={{ scale: 1 }}
+                        transition={{ type: "spring", stiffness: 520, damping: 16 }}
+                        className="w-7 h-7 rounded-full bg-gradient-to-br from-[#7C3AED] to-[#FF2E93] flex items-center justify-center text-[11px] font-extrabold text-white shrink-0 shadow-[var(--shadow-glow-violet)]"
+                      >
+                        {it.memberName.slice(0, 1).toUpperCase()}
+                      </motion.div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-[var(--ink)] truncate">
+                          {it.quantity}× {it.dishName}
+                        </p>
+                        <p className="text-[11px] text-[var(--accent-text)] font-semibold">
+                          Added by {it.memberName}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="font-bold text-[var(--ink)] truncate">
-                        {it.quantity}× {it.dishName}
-                      </p>
-                      <p className="text-[11px] text-[var(--accent-text)] font-semibold">
-                        Added by {it.memberName}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="font-bold text-[var(--ink)] shrink-0">₹{it.lineTotal}</span>
-                </div>
-              ))}
+                    <span className="font-bold text-[var(--ink)] shrink-0">₹{it.lineTotal}</span>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
               <div className="pt-2 flex justify-between font-display text-base font-extrabold text-[var(--ink)]">
                 <span>Group Total</span>
                 <span>₹{data.totals.total}</span>

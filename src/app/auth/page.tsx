@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
 import { Sparkles, ArrowRight, Loader2, ShieldCheck } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { DietBadge } from "@/components/FoodBadges";
@@ -97,7 +98,7 @@ export default function AuthPage() {
           </div>
         </div>
 
-        <div className="flex p-1 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)]">
+        <div className="relative flex p-1 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)]">
           {(["login", "signup"] as const).map((m) => (
             <button
               key={m}
@@ -106,12 +107,19 @@ export default function AuthPage() {
                 setMode(m);
                 setError(null);
               }}
-              className={`flex-1 py-2.5 min-h-[42px] rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`relative z-10 flex-1 py-2.5 min-h-[42px] rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 mode === m
-                  ? "btn-primary"
+                  ? "text-[#0B0717]"
                   : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
               }`}
             >
+              {mode === m && (
+                <motion.span
+                  layoutId="auth-mode-tab"
+                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#FF8A00] to-[#FF5C8A] shadow-[var(--shadow-glow)] -z-10"
+                />
+              )}
               {m === "login" ? "Sign in" : "Sign up"}
             </button>
           ))}
@@ -248,19 +256,21 @@ export default function AuthPage() {
                   {KNOWN_ALLERGENS.map((a) => {
                     const active = allergens.includes(a);
                     return (
-                      <button
+                      <motion.button
                         type="button"
                         key={a}
+                        whileTap={{ scale: 0.92 }}
+                        whileHover={{ scale: 1.04 }}
                         aria-pressed={active}
                         onClick={() => toggleAllergen(a)}
-                        className={`px-3 py-2 min-h-[38px] rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                        className={`px-3 py-2 min-h-[38px] rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
                           active
                             ? "bg-[var(--danger-soft)] border-[var(--danger)]/45 text-[var(--danger-text)]"
                             : "bg-[var(--surface-solid)] border-[var(--border)] text-[var(--ink-secondary)]"
                         }`}
                       >
                         {active ? `✕ ${a.replace("_", " ")}` : a.replace("_", " ")}
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>

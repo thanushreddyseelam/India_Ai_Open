@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { ShieldCheck, KeyRound, Copy, Check, Save, Loader2, Terminal, AlertCircle } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
+import { SuccessTick } from "@/components/MotionPrimitives";
 import { CITIES, KNOWN_ALLERGENS } from "@/lib/constants";
 
 export function ProfileClient() {
@@ -159,9 +161,9 @@ export function ProfileClient() {
         </div>
 
         {savedMsg && (
-          <div className="text-xs font-semibold text-[var(--success-text)] bg-[var(--success-soft)] border border-[var(--success)]/40 rounded-xl px-3 py-2 flex items-center gap-2">
-            <Check className="w-4 h-4 shrink-0" />
-            {savedMsg}
+          <div className="text-xs font-semibold text-[var(--success-text)] bg-[var(--success-soft)] border border-[var(--success)]/40 rounded-xl px-3 py-2.5 flex items-center gap-2">
+            <SuccessTick show />
+            <span>{savedMsg}</span>
           </div>
         )}
 
@@ -258,23 +260,25 @@ export function ProfileClient() {
             {KNOWN_ALLERGENS.map((a) => {
               const active = allergens.includes(a);
               return (
-                <button
+                <motion.button
                   type="button"
                   key={a}
+                  whileTap={{ scale: 0.92 }}
+                  whileHover={{ scale: 1.04 }}
                   aria-pressed={active}
                   onClick={() =>
                     setAllergens((prev) =>
                       prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]
                     )
                   }
-                  className={`px-3.5 py-2 min-h-[38px] rounded-full text-xs font-semibold border cursor-pointer btn-tactile ${
+                  className={`px-3.5 py-2 min-h-[38px] rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
                     active
                       ? "bg-[var(--danger-soft)] border-[var(--danger)]/45 text-[var(--danger-text)]"
                       : "bg-[var(--surface-solid)] border-[var(--border)] text-[var(--ink-secondary)]"
                   }`}
                 >
                   {active ? `✕ ${a.replace("_", " ")}` : a.replace("_", " ")}
-                </button>
+                </motion.button>
               );
             })}
           </div>
