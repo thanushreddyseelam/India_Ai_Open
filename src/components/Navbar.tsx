@@ -1,7 +1,9 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
 import {
   Sparkles,
   Store,
@@ -18,6 +20,14 @@ import { ThemeToggle } from "./ThemeToggle";
 export function Navbar() {
   const pathname = usePathname();
   const { user, cart, logout } = useApp();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 10);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const navItems = [
     { href: "/", label: "Genie Chat", shortLabel: "Genie", icon: Sparkles },
@@ -28,7 +38,13 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 glass-header">
+      <header
+        className={`sticky top-0 z-40 transition-all duration-200 ${
+          scrolled
+            ? "glass-header shadow-[0_8px_28px_-12px_rgba(0,0,0,0.45)]"
+            : "border-b border-transparent bg-[var(--header-bg)]/60 backdrop-blur-sm"
+        }`}
+      >
         <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3 min-w-0">
           <Link
             href="/"
@@ -66,12 +82,19 @@ export function Navbar() {
                   aria-label={label}
                   aria-current={active ? "page" : undefined}
                   title={label}
-                  className={`btn-tactile relative flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 border ${
+                  className={`relative flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-xl text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
                     active
-                      ? "bg-[var(--accent-soft)] text-[var(--accent-text)] border-[var(--border-strong)]"
-                      : "border-transparent text-[var(--ink-secondary)] hover:bg-[var(--surface-muted)] hover:text-[var(--ink)]"
+                      ? "text-[var(--accent-text)]"
+                      : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
                   }`}
                 >
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active-pill"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 rounded-xl bg-[var(--accent-soft)] border border-[var(--border-strong)] -z-10"
+                    />
+                  )}
                   <Icon className="w-4 h-4 shrink-0" />
                   <span className="lg:hidden">{shortLabel}</span>
                   <span className="hidden lg:inline">{label}</span>
@@ -96,15 +119,23 @@ export function Navbar() {
                 </div>
 
                 {cart && cart.itemCount > 0 && (
-                  <Link
-                    href="/#live-cart"
-                    aria-label={`Cart: ${cart.itemCount} items, ₹${cart.total}`}
-                    className="btn-primary flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs whitespace-nowrap shrink-0"
+                  <motion.div
+                    key={cart.itemCount}
+                    initial={{ scale: 0.85 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", stiffness: 520, damping: 18 }}
                   >
-                    <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                    <span>{cart.itemCount}</span>
-                    <span className="opacity-80">· ₹{cart.total}</span>
-                  </Link>
+                    <Link
+                      id="nav-cart-badge"
+                      href="/#live-cart"
+                      aria-label={`Cart: ${cart.itemCount} items, ₹${cart.total}`}
+                      className="btn-primary flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs whitespace-nowrap shrink-0"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                      <span>{cart.itemCount}</span>
+                      <span className="opacity-80">· ₹{cart.total}</span>
+                    </Link>
+                  </motion.div>
                 )}
 
                 <Link
@@ -139,7 +170,7 @@ export function Navbar() {
         </div>
       </header>
 
-      {/* Mobile Bottom Navigation Dock (< 640px) with 44px+ touch targets */}
+      {/* Mobile Bottom Navigation Dock (< 640px) with sliding active bar */}
       <nav
         aria-label="Mobile navigation"
         className="sm:hidden fixed bottom-0 left-0 right-0 z-40 glass-header border-t border-b-0 border-[var(--border)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
@@ -153,16 +184,25 @@ export function Navbar() {
                 href={href}
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
-                className={`btn-tactile relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold ${
-                  active
-                    ? "text-[var(--accent-text)] bg-[var(--accent-soft)]"
-                    : "text-[var(--ink-muted)]"
+                className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] py-1.5 rounded-xl text-[10px] font-bold transition-colors ${
+                  active ? "text-[var(--accent-text)]" : "text-[var(--ink-muted)]"
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-nav-active-bg"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    className="absolute inset-0 rounded-xl bg-[var(--accent-soft)] -z-10"
+                  />
+                )}
                 <Icon className="w-[18px] h-[18px]" />
                 <span>{shortLabel}</span>
                 {active && (
-                  <span className="absolute -top-1.5 w-7 h-0.5 rounded-full bg-[var(--accent)] shadow-[var(--shadow-glow)]" />
+                  <motion.span
+                    layoutId="mobile-nav-active-bar"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    className="absolute -top-1.5 w-7 h-0.5 rounded-full bg-[var(--accent)] shadow-[var(--shadow-glow)]"
+                  />
                 )}
               </Link>
             );

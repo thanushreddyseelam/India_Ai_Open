@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { VegDot } from "./FoodBadges";
+import { BudgetProgressRing, RollingPrice } from "./MotionPrimitives";
 
 export function LiveCartPanel({
   conversationId,
@@ -270,32 +271,39 @@ export function LiveCartPanel({
               ))}
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-[var(--ink-secondary)]">
-                  Budget ₹{cart.userBudget}
-                </span>
-                <span
-                  className={`font-bold ${
-                    cart.exceedsBudget ? "text-[var(--warning-text)]" : "text-[var(--success-text)]"
-                  }`}
-                >
-                  {cart.exceedsBudget
-                    ? `₹${cart.total - cart.userBudget} over`
-                    : `₹${cart.userBudget - cart.total} left`}
-                </span>
-              </div>
-              <div className="h-2 rounded-full bg-[var(--surface-muted)] border border-[var(--border-subtle)] overflow-hidden">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    cart.requiresHighValueConfirmation
-                      ? "bg-[var(--danger)]"
-                      : cart.exceedsBudget
-                      ? "bg-[var(--warning)]"
-                      : "bg-[var(--success)]"
-                  }`}
-                  style={{ width: `${Math.max(6, budgetPct)}%` }}
-                />
+            <div className="flex items-center gap-3 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border-subtle)] p-2.5">
+              <BudgetProgressRing
+                total={cart.total}
+                budget={cart.userBudget}
+                highValue={cart.requiresHighValueConfirmation}
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-[var(--ink-secondary)]">
+                    Budget ₹{cart.userBudget}
+                  </span>
+                  <span
+                    className={`font-bold ${
+                      cart.exceedsBudget ? "text-[var(--warning-text)]" : "text-[var(--success-text)]"
+                    }`}
+                  >
+                    {cart.exceedsBudget
+                      ? `₹${cart.total - cart.userBudget} over`
+                      : `₹${cart.userBudget - cart.total} left`}
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full bg-[var(--surface-solid)] border border-[var(--border-subtle)] overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      cart.requiresHighValueConfirmation
+                        ? "bg-[var(--danger)]"
+                        : cart.exceedsBudget
+                        ? "bg-[var(--warning)]"
+                        : "bg-[var(--success)]"
+                    }`}
+                    style={{ width: `${Math.max(6, budgetPct)}%` }}
+                  />
+                </div>
               </div>
             </div>
 
@@ -328,7 +336,7 @@ export function LiveCartPanel({
               </div>
               <div className="flex justify-between font-display text-base font-extrabold text-[var(--ink)] pt-1.5 border-t border-[var(--border-subtle)]">
                 <span>To Pay</span>
-                <span>₹{cart.total}</span>
+                <RollingPrice value={cart.total} />
               </div>
             </div>
 

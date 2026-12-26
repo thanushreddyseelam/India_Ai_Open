@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { Radio, FastForward, XCircle } from "lucide-react";
 import { OrderLifecycleStepper } from "./FoodBadges";
+import { OrderConfetti, StampedReceiptBadge } from "./MotionPrimitives";
 
 export interface TrackedOrder {
   id: string;
@@ -88,17 +89,16 @@ export function InlineOrderTracker({
   }
 
   return (
-    <div className="glass-card rounded-2xl border-[var(--border-strong)] p-4 space-y-3 mt-2">
-      <div className="flex items-center justify-between gap-2">
+    <div className="relative glass-card rounded-2xl border-[var(--border-strong)] p-4 space-y-3 mt-2 overflow-hidden">
+      <OrderConfetti fire={order.status === "PLACED" || order.status === "DELIVERED"} />
+      <div className="flex items-center justify-between gap-2 relative z-10">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs font-extrabold font-mono text-[var(--ink)]">{order.id}</span>
-            <span className="text-xs font-semibold text-[var(--ink-secondary)]">
-              · {order.restaurantName}
-            </span>
+            <StampedReceiptBadge label={order.status === "CANCELLED" ? "CANCELLED" : order.status === "DELIVERED" ? "DELIVERED" : "CONFIRMED"} />
           </div>
-          <p className="text-[11px] text-[var(--ink-muted)]">
-            ₹{order.total} · ETA ~{order.etaMinutes} mins
+          <p className="text-[11px] text-[var(--ink-muted)] mt-1">
+            {order.restaurantName} · ₹{order.total} · ETA ~{order.etaMinutes} mins
           </p>
         </div>
         <span

@@ -1,5 +1,6 @@
 "use client";
 
+import { motion } from "motion/react";
 import {
   Flame,
   ShieldAlert,
@@ -146,13 +147,29 @@ export function OrderLifecycleStepper({ status }: { status: string }) {
     );
   }
   const activeIdx = Math.max(0, STEPS.findIndex((s) => s.key === status));
+  const pct = (activeIdx / (STEPS.length - 1)) * 100;
   return (
-    <div className="w-full py-2 overflow-x-auto">
+    <div className="w-full pt-5 pb-2 overflow-x-auto">
       <div className="relative flex items-center justify-between min-w-[260px]">
-        <div className="absolute left-3.5 right-3.5 top-3 sm:top-3.5 h-0.5 bg-[var(--border)]" />
-        <div
-          className="absolute left-3.5 top-3 sm:top-3.5 h-0.5 bg-gradient-to-r from-[#FF8A00] via-[#FF2E93] to-[#B6FF3B] transition-all duration-500"
-          style={{ width: `calc(${(activeIdx / (STEPS.length - 1)) * 100}% - 14px)` }}
+        {/* Animated scooter riding along the route across all 5 statuses */}
+        <motion.div
+          aria-hidden="true"
+          className="absolute -top-6 z-20 -translate-x-1/2 flex items-center justify-center"
+          initial={false}
+          animate={{ left: `${Math.max(4, Math.min(96, pct))}%` }}
+          transition={{ type: "spring", stiffness: 120, damping: 18 }}
+        >
+          <span className="inline-flex items-center justify-center w-6 h-5 rounded-full bg-[var(--accent-soft)] border border-[var(--border-strong)] shadow-[var(--shadow-glow)]">
+            <Bike className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+          </span>
+        </motion.div>
+
+        <div className="absolute left-3.5 right-3.5 top-3 sm:top-3.5 h-1 rounded-full bg-[var(--border)]" />
+        <motion.div
+          className="absolute left-3.5 top-3 sm:top-3.5 h-1 rounded-full bg-gradient-to-r from-[#FF8A00] via-[#FF2E93] to-[#B6FF3B]"
+          initial={false}
+          animate={{ width: `calc(${pct}% - ${activeIdx === 0 ? 0 : 14}px)` }}
+          transition={{ type: "spring", stiffness: 120, damping: 20 }}
         />
         {STEPS.map((step, idx) => {
           const done = idx <= activeIdx;
