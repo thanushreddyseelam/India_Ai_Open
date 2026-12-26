@@ -81,59 +81,63 @@ export function InlineOrderTracker({
 
   if (!order) {
     return (
-      <div className="rounded-xl border border-stone-200 bg-white p-3 text-xs text-stone-500">
+      <div className="glass-card rounded-2xl p-3 text-xs text-[var(--ink-muted)]">
         Connecting live tracker for {orderId}...
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-[#FFF9F2] to-white p-4 shadow-sm space-y-3 mt-2">
+    <div className="glass-card rounded-2xl border-[var(--border-strong)] p-4 space-y-3 mt-2">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-extrabold text-stone-900">{order.id}</span>
-            <span className="text-xs font-semibold text-stone-500">· {order.restaurantName}</span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-extrabold font-mono text-[var(--ink)]">{order.id}</span>
+            <span className="text-xs font-semibold text-[var(--ink-secondary)]">
+              · {order.restaurantName}
+            </span>
           </div>
-          <p className="text-[11px] text-stone-500">
+          <p className="text-[11px] text-[var(--ink-muted)]">
             ₹{order.total} · ETA ~{order.etaMinutes} mins
           </p>
         </div>
         <span
-          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold border ${
             live
-              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-              : "bg-stone-100 text-stone-600 border border-stone-200"
+              ? "bg-[var(--success-soft)] text-[var(--success-text)] border-[var(--success)]/40"
+              : "bg-[var(--surface-muted)] text-[var(--ink-secondary)] border-[var(--border)]"
           }`}
         >
-          <Radio className={`w-3 h-3 ${live ? "animate-pulse" : ""}`} />
-          {live ? "LIVE SSE" : order.status}
+          <Radio className={`w-3 h-3 ${live ? "animate-pulse-dot" : ""}`} />
+          {live ? "LIVE" : order.status}
         </span>
       </div>
 
       <OrderLifecycleStepper status={order.status} />
 
       {order.events.length > 0 && (
-        <p className="text-[11px] text-stone-600 bg-white/80 border border-stone-100 rounded-lg px-2.5 py-1.5">
+        <p className="text-[11px] text-[var(--ink-secondary)] bg-[var(--surface-muted)] border border-[var(--border-subtle)] rounded-xl px-3 py-2">
           {order.events[order.events.length - 1].message}
         </p>
       )}
 
       {order.status !== "DELIVERED" && order.status !== "CANCELLED" && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
+            type="button"
             onClick={() => void advance()}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-800 text-white text-[11px] font-bold transition-colors cursor-pointer"
+            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] text-[11px] font-bold cursor-pointer"
           >
-            <FastForward className="w-3 h-3" />
-            Advance status
+            <FastForward className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+            Next step
           </button>
           {order.canCancel && (
             <button
+              type="button"
               onClick={() => void cancel()}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-bold transition-colors cursor-pointer"
+              className="btn-tactile inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl border border-[var(--danger)]/40 bg-[var(--danger-soft)] text-[var(--danger-text)] text-[11px] font-bold cursor-pointer"
             >
-              <XCircle className="w-3 h-3" />
+              <XCircle className="w-3.5 h-3.5" />
               Cancel order
             </button>
           )}
