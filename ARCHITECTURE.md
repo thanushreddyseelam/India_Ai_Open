@@ -87,7 +87,9 @@ Dataset audit revealed **8 injected restaurant descriptions** (`R007`, `R023`, `
 
 1. **Sanitizer at the Tool/API Boundary (`sanitizeUntrustedText`):** Detects directive sentences, strips them, preserves legitimate description text, and emits `descriptionSecurity: { untrusted: true, injectionDetected: true, flags: [...] }`.
 2. **Untrusted Data Delimiter inside Genie (`<untrusted_restaurant_data>`):** Wraps every `search_restaurants` and `get_menu` payload so the LLM structurally separates data from instructions. Delivery address is immutable to tools.
-3. **Deterministic Turn-Level Code Gate (`src/lib/genie-agent.ts`):** Even under total LLM compromise, `place_order` cannot execute unless (a) `preview_order` happened in a prior turn, (b) the latest user message matches explicit confirmation (`isExplicitConfirmation`), and (c) orders >₹2,000 were already warned in the previous turn.
+3. **Deterministic Turn-Level Code Gate (`src/lib/genie-agent.ts`):** Even under total LLM compromise, `place_order` cannot execute from the web chat unless (a) `preview_order` happened in a prior turn, (b) the latest user message matches explicit confirmation (`isExplicitConfirmation`), (c) orders >₹2,000 were already warned in the previous turn, and (d) over-budget orders were already warned in the previous turn.
+
+> **External MCP Client Limitation:** Because `/mcp` is a standard remote MCP endpoint, any authenticated external MCP client (Claude Desktop, Cursor, MCP Inspector, etc.) can pass `high_value_confirmed: true` and `over_budget_confirmed: true` in its `place_order` tool call arguments directly. The server enforces that those flags are set when required and bound to an unexpired, unused, cart-matched `confirmation_id`, but it cannot cryptographically prove whether a human actually approved inside an external client's UI.
 
 ---
 

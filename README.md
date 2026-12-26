@@ -79,6 +79,9 @@ Returns:
 **Helper tools:** `update_cart_item`, `remove_from_cart`, `clear_cart`, `get_user_profile`  
 **Resources:** `twiggy://profile`, `twiggy://cart`
 
+> **Trust & Approval Boundary (External MCP Clients):**  
+> Twiggy Genie's own web chat (`/api/chat`) enforces a server-side turn gate (`isExplicitConfirmation`) before calling `place_order`. However, when an **external MCP client** (Claude Desktop, Cursor, MCP Inspector, or a script) connects directly to `/mcp`, that client constructs the `place_order` arguments (`confirmation_id`, `high_value_confirmed`, `over_budget_confirmed`) itself — so the `/mcp` server cannot independently prove that a human approved in the external client's UI. Hard safety checks (diet, allergens, closed restaurants, cart snapshot hash, atomic confirmation consumption, and required approval flags) remain enforced in code.
+
 #### Cursor / MCP Inspector
 ```json
 {

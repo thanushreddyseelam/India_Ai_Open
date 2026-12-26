@@ -76,6 +76,14 @@ function errTool(err: unknown) {
  * Creates a user-scoped Twiggy Genie MCP Server instance.
  * Every tool automatically inherits the authenticated user's diet, allergens,
  * city, address, budget, cart, and order isolation.
+ *
+ * Security boundary note: When connected to an external MCP client (such as
+ * Claude Desktop, Cursor, or an automated client), the client itself supplies
+ * `high_value_confirmed` and `over_budget_confirmed` in `place_order` arguments.
+ * Therefore, the `/mcp` server enforces that those flags are explicitly passed
+ * and bound to a server-issued `confirmation_id`, but it cannot cryptographically
+ * prove that a human approved inside the external client's UI. Human-turn
+ * gating is only verifiable inside Twiggy Genie's own `/api/chat` web agent.
  */
 export function createTwiggyMcpServer(user: SafeUser): McpServer {
   const server = new McpServer({
