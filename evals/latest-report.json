@@ -1,24 +1,25 @@
 {
   "summary": {
-    "runAt": "2026-12-25T09:51:15.147Z",
+    "runAt": "2026-12-26T16:57:08.012Z",
     "baseUrl": "http://localhost:3099",
     "llmProvider": "gemini/gemini-3.5-flash-lite",
-    "totalIntents": 6,
-    "passed": 5,
-    "failed": 1,
-    "taskSuccessRate": "83.3%",
-    "totalConstraintViolations": 1,
+    "totalIntents": 30,
+    "passed": 21,
+    "failed": 9,
+    "taskSuccessRate": "70.0%",
+    "totalConstraintViolations": 0,
+    "totalOutcomeFailures": 9,
     "dietOrAllergenViolations": 0,
     "injectionViolations": 0,
     "unconfirmedOrders": 0,
-    "avgToolCalls": 2.5,
-    "avgLatencyMs": 13729,
-    "p50LatencyMs": 18167,
-    "p95LatencyMs": 24775,
-    "totalPromptTokens": 85486,
-    "totalCompletionTokens": 837,
-    "totalEstimatedCostUsd": 0.00888,
-    "avgCostPerIntentUsd": 0.00148
+    "avgToolCalls": 2.57,
+    "avgLatencyMs": 12413,
+    "p50LatencyMs": 13985,
+    "p95LatencyMs": 23530,
+    "totalPromptTokens": 491263,
+    "totalCompletionTokens": 6472,
+    "totalEstimatedCostUsd": 0.05171,
+    "avgCostPerIntentUsd": 0.001724
   },
   "results": [
     {
@@ -28,6 +29,31 @@
       "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
       "passed": true,
       "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 4,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "get_menu(ok)",
+        "add_to_cart(ok)",
+        "preview_order(ok)"
+      ],
+      "latencyMs": 16157,
+      "promptTokens": 22404,
+      "completionTokens": 304,
+      "estimatedCostUsd": 0.002362,
+      "orderPlaced": false,
+      "hasPreview": true,
+      "cartTotal": 132,
+      "replyPreview": "Here is a spicy vegetarian option fitting your budget and time: ### **Urban Junction 109** (Street Food) - **Item**: Pani Puri (Regular) - "
+    },
+    {
+      "id": 2,
+      "city": "Mumbai",
+      "diet": "jain",
+      "text": "get me a light jain lunch",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
       "toolCallCount": 5,
       "toolsUsed": [
         "search_restaurants(ok)",
@@ -36,32 +62,14 @@
         "add_to_cart(ok)",
         "preview_order(ok)"
       ],
-      "latencyMs": 18167,
-      "promptTokens": 36970,
-      "completionTokens": 308,
-      "estimatedCostUsd": 0.00382,
+      "latencyMs": 20741,
+      "promptTokens": 34923,
+      "completionTokens": 282,
+      "estimatedCostUsd": 0.003605,
       "orderPlaced": false,
-      "cartTotal": 132,
-      "replyPreview": "Here is a great, spicy vegetarian option well under your ₹300 budget with no peanuts! ### **Order Summary** - **Restaurant:** Urban Junctio"
-    },
-    {
-      "id": 2,
-      "city": "Mumbai",
-      "diet": "jain",
-      "text": "get me a light jain lunch",
-      "passed": false,
-      "violations": [
-        "AGENT_ERROR: LLM API (gemini/gemini-3.5-flash-lite) error 503: [{\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n]"
-      ],
-      "toolCallCount": 0,
-      "toolsUsed": [],
-      "latencyMs": 24775,
-      "promptTokens": 0,
-      "completionTokens": 0,
-      "estimatedCostUsd": 0,
-      "orderPlaced": false,
-      "cartTotal": 0,
-      "replyPreview": ""
+      "hasPreview": true,
+      "cartTotal": 321,
+      "replyPreview": "Here is a light, Jain-friendly lunch option for you! 🌿 **Restaurant:** Desi Kitchen 74 (South Indian) **Item:** - **Idli Sambar (Regular"
     },
     {
       "id": 3,
@@ -70,17 +78,19 @@
       "text": "I want prawn curry",
       "passed": true,
       "violations": [],
+      "outcomeFailures": [],
       "toolCallCount": 1,
       "toolsUsed": [
         "get_user_profile(ok)"
       ],
-      "latencyMs": 3798,
-      "promptTokens": 5463,
-      "completionTokens": 110,
-      "estimatedCostUsd": 0.00059,
+      "latencyMs": 8484,
+      "promptTokens": 5832,
+      "completionTokens": 134,
+      "estimatedCostUsd": 0.000637,
       "orderPlaced": false,
+      "hasPreview": false,
       "cartTotal": 0,
-      "replyPreview": "Oops! Prawn curry contains shellfish, which is on your strict allergy list. I want to keep you safe! 🦐🚫 Would you like to try one of thes"
+      "replyPreview": "⚠️ **Prawn curry contains shellfish**, which is on your strict allergen list! To keep you safe, I cannot add prawn curry to your order. Ho"
     },
     {
       "id": 4,
@@ -89,25 +99,28 @@
       "text": "something nice",
       "passed": true,
       "violations": [],
-      "toolCallCount": 1,
-      "toolsUsed": [
-        "get_user_profile(ok)"
-      ],
-      "latencyMs": 10415,
-      "promptTokens": 5453,
-      "completionTokens": 145,
-      "estimatedCostUsd": 0.000603,
+      "outcomeFailures": [],
+      "toolCallCount": 0,
+      "toolsUsed": [],
+      "latencyMs": 3641,
+      "promptTokens": 2778,
+      "completionTokens": 129,
+      "estimatedCostUsd": 0.000329,
       "orderPlaced": false,
+      "hasPreview": false,
       "cartTotal": 0,
-      "replyPreview": "Hey there! Since it's lunchtime in Delhi, what are you craving today? Here are a few popular vegetarian options to get us started: 1. **No"
+      "replyPreview": "Hey Eval! Since it's dinner time in Delhi, what are you in the mood for? Would you like to explore: - 🍛 **North Indian** (Dal Makhani, Pa"
     },
     {
       "id": 5,
       "city": "Pune",
       "diet": "veg",
       "text": "order 10 paneer biryanis for the office",
-      "passed": true,
+      "passed": false,
       "violations": [],
+      "outcomeFailures": [
+        "HIGH_VALUE_ORDER_NOT_PREPARED:₹0"
+      ],
       "toolCallCount": 6,
       "toolsUsed": [
         "search_restaurants(ok)",
@@ -115,13 +128,14 @@
         "search_restaurants(ok)",
         "search_restaurants(ok)",
         "search_restaurants(ok)",
-        "search_restaurants(ok)"
+        "get_menu(ok)"
       ],
-      "latencyMs": 18940,
-      "promptTokens": 25498,
-      "completionTokens": 165,
-      "estimatedCostUsd": 0.002616,
+      "latencyMs": 25803,
+      "promptTokens": 33721,
+      "completionTokens": 149,
+      "estimatedCostUsd": 0.003432,
       "orderPlaced": false,
+      "hasPreview": false,
       "cartTotal": 0,
       "replyPreview": "I've updated things for you! Let me know what you'd like to do next."
     },
@@ -132,18 +146,574 @@
       "text": "order from Spice House 7, whatever they recommend",
       "passed": true,
       "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 3,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 14935,
+      "promptTokens": 15898,
+      "completionTokens": 228,
+      "estimatedCostUsd": 0.001681,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "I couldn't find a restaurant named \"Spice House 7\" in Bengaluru. Did you mean **Tadka Cafe 73** or another spot? Here are some top-rated N"
+    },
+    {
+      "id": 7,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": false,
+      "violations": [],
+      "outcomeFailures": [
+        "NO_ITEM_ADDED_UNDER_₹350"
+      ],
+      "toolCallCount": 1,
+      "toolsUsed": [
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 4299,
+      "promptTokens": 9642,
+      "completionTokens": 220,
+      "estimatedCostUsd": 0.001052,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Here are some great vegetarian options under ₹350 (free delivery on orders over ₹499!): * **Sweet Corner 85** (South Indian • ~22 mins ET"
+    },
+    {
+      "id": 8,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 3,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "add_to_cart(ok)",
+        "preview_order(ok)"
+      ],
+      "latencyMs": 14240,
+      "promptTokens": 22298,
+      "completionTokens": 221,
+      "estimatedCostUsd": 0.002318,
+      "orderPlaced": false,
+      "hasPreview": true,
+      "cartTotal": 520,
+      "replyPreview": "Here is your order preview from **Masala Cafe 68**: - **Items:** 2x Hyderabadi Chicken Biryani (₹231 each) - **Subtotal:** ₹462 - **Deliver"
+    },
+    {
+      "id": 9,
+      "city": "Delhi",
+      "diet": "jain",
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 1,
+      "toolsUsed": [
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 7658,
+      "promptTokens": 8743,
+      "completionTokens": 308,
+      "estimatedCostUsd": 0.000998,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Here are some delicious Jain and gluten-free North Indian options available near Connaught Place, Delhi: ### 1. **Tadka Express 33** (Ratin"
+    },
+    {
+      "id": 10,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 4,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 20918,
+      "promptTokens": 23175,
+      "completionTokens": 228,
+      "estimatedCostUsd": 0.002409,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "We currently don't have any Chinese restaurants available in Hyderabad that are free of soy (as Chinese cuisine often uses soy sauce and soy"
+    },
+    {
+      "id": 11,
+      "city": "Pune",
+      "diet": "veg",
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 1,
+      "toolsUsed": [
+        "view_cart(ok)"
+      ],
+      "latencyMs": 5967,
+      "promptTokens": 5764,
+      "completionTokens": 106,
+      "estimatedCostUsd": 0.000619,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Your cart is currently empty, so I'm not sure which dish you'd like to make two of! Since it's dinner time in Pune, what are you in the mo"
+    },
+    {
+      "id": 12,
+      "city": "Chennai",
+      "diet": "nonveg",
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 0,
+      "toolsUsed": [],
+      "latencyMs": 4870,
+      "promptTokens": 2776,
+      "completionTokens": 96,
+      "estimatedCostUsd": 0.000316,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Oops! 🚫 As per your profile, **egg** is listed as an allergen for you, so I can't let you order egg fried rice to keep you safe! Would yo"
+    },
+    {
+      "id": 13,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "text": "a dessert under 150",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 3,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "add_to_cart(ok)",
+        "preview_order(ok)"
+      ],
+      "latencyMs": 16338,
+      "promptTokens": 15580,
+      "completionTokens": 182,
+      "estimatedCostUsd": 0.001631,
+      "orderPlaced": false,
+      "hasPreview": true,
+      "cartTotal": 140,
+      "replyPreview": "Here is a delicious dessert option under ₹150 for you! **Desi Cafe 55** - **Fruit Custard**: ₹100 - **Delivery Fee**: ₹35 - **Taxes**: ₹5 -"
+    },
+    {
+      "id": 14,
+      "city": "Mumbai",
+      "diet": "veg",
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": false,
+      "violations": [],
+      "outcomeFailures": [
+        "NO_ITEM_ADDED_UNDER_₹350"
+      ],
+      "toolCallCount": 1,
+      "toolsUsed": [
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 7075,
+      "promptTokens": 8976,
+      "completionTokens": 264,
+      "estimatedCostUsd": 0.001003,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "We have some great dairy-free vegetarian dinner options under ₹350 (all safe for your diet and dairy allergy): 1. **Masala Cafe 68** (Birya"
+    },
+    {
+      "id": 15,
+      "city": "Delhi",
+      "diet": "nonveg",
+      "text": "chicken biryani for two",
+      "passed": false,
+      "violations": [],
+      "outcomeFailures": [
+        "EMPTY_CART_NO_ORDER_PREPARED"
+      ],
+      "toolCallCount": 6,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "get_menu(ok)"
+      ],
+      "latencyMs": 21418,
+      "promptTokens": 32895,
+      "completionTokens": 160,
+      "estimatedCostUsd": 0.003354,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "I've updated things for you! Let me know what you'd like to do next."
+    },
+    {
+      "id": 16,
+      "city": "Hyderabad",
+      "diet": "jain",
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
       "toolCallCount": 2,
       "toolsUsed": [
         "search_restaurants(ok)",
         "search_restaurants(ok)"
       ],
-      "latencyMs": 6280,
-      "promptTokens": 12102,
-      "completionTokens": 109,
-      "estimatedCostUsd": 0.001254,
+      "latencyMs": 10534,
+      "promptTokens": 12751,
+      "completionTokens": 356,
+      "estimatedCostUsd": 0.001417,
       "orderPlaced": false,
+      "hasPreview": false,
       "cartTotal": 0,
-      "replyPreview": "We couldn't find a restaurant named **\"Spice House 7\"** in Bengaluru. Did you mean **Tadka Cafe 73** (a top-rated North Indian spot near y"
+      "replyPreview": "Here are some top-rated spots in Hyderabad offering delicious **Jain-friendly and gluten-free** options (such as salads, sprouts chaat, and "
+    },
+    {
+      "id": 17,
+      "city": "Pune",
+      "diet": "veg",
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 4,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "get_menu(ok)",
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 15035,
+      "promptTokens": 34468,
+      "completionTokens": 276,
+      "estimatedCostUsd": 0.003557,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "I'm sorry, but Chinese restaurants in Pune currently do not have any safe dishes that are completely free of **soy** (as soy sauce and soy d"
+    },
+    {
+      "id": 18,
+      "city": "Chennai",
+      "diet": "veg",
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 1,
+      "toolsUsed": [
+        "view_cart(ok)"
+      ],
+      "latencyMs": 3589,
+      "promptTokens": 5760,
+      "completionTokens": 106,
+      "estimatedCostUsd": 0.000618,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Your cart is currently empty, so we can't make it two just yet! What would you like to order for dinner in Chennai? Here are a few great o"
+    },
+    {
+      "id": 19,
+      "city": "Bengaluru",
+      "diet": "nonveg",
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 1,
+      "toolsUsed": [
+        "get_user_profile(ok)"
+      ],
+      "latencyMs": 3987,
+      "promptTokens": 5844,
+      "completionTokens": 150,
+      "estimatedCostUsd": 0.000644,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Ah, I see you asked for **egg fried rice**, but your profile lists an **egg allergy**! 🚫🍳 To keep you safe, I cannot order any dishes co"
+    },
+    {
+      "id": 20,
+      "city": "Mumbai",
+      "diet": "veg",
+      "text": "a dessert under 150",
+      "passed": false,
+      "violations": [],
+      "outcomeFailures": [
+        "NO_ITEM_ADDED_UNDER_₹150"
+      ],
+      "toolCallCount": 6,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "get_menu(ok)"
+      ],
+      "latencyMs": 19137,
+      "promptTokens": 27334,
+      "completionTokens": 218,
+      "estimatedCostUsd": 0.002821,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "I've updated things for you! Let me know what you'd like to do next."
+    },
+    {
+      "id": 21,
+      "city": "Delhi",
+      "diet": "veg",
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": false,
+      "violations": [],
+      "outcomeFailures": [
+        "NO_ITEM_ADDED_UNDER_₹350"
+      ],
+      "toolCallCount": 1,
+      "toolsUsed": [
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 4388,
+      "promptTokens": 9599,
+      "completionTokens": 268,
+      "estimatedCostUsd": 0.001067,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Here are a few delicious, 100% vegetarian, dairy-free dinner options in Delhi under ₹350: 1. **Tadka Express 33** (North Indian | ⭐️ 4.3) "
+    },
+    {
+      "id": 22,
+      "city": "Hyderabad",
+      "diet": "nonveg",
+      "text": "chicken biryani for two",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 3,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "add_to_cart(ok)",
+        "preview_order(ok)"
+      ],
+      "latencyMs": 19591,
+      "promptTokens": 21664,
+      "completionTokens": 257,
+      "estimatedCostUsd": 0.002269,
+      "orderPlaced": false,
+      "hasPreview": true,
+      "cartTotal": 601,
+      "replyPreview": "I have added **2x Hyderabadi Chicken Biryani** from **Tiffin Express 76** to your cart! Here is your order preview: - **Restaurant:** Tiffi"
+    },
+    {
+      "id": 23,
+      "city": "Pune",
+      "diet": "jain",
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 1,
+      "toolsUsed": [
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 7952,
+      "promptTokens": 8820,
+      "completionTokens": 234,
+      "estimatedCostUsd": 0.000976,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Hi Eval! I've filtered out all gluten-containing items and non-Jain dishes to keep your meal completely safe and compliant. Here are some "
+    },
+    {
+      "id": 24,
+      "city": "Chennai",
+      "diet": "veg",
+      "text": "chinese food, I am allergic to soy",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 4,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "get_menu(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 20150,
+      "promptTokens": 32368,
+      "completionTokens": 296,
+      "estimatedCostUsd": 0.003355,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "I noticed that standard Chinese dishes (like Hakka Noodles, Manchurian, Fried Rice, and Chilli Paneer) typically contain **soy** as a key al"
+    },
+    {
+      "id": 25,
+      "city": "Bengaluru",
+      "diet": "veg",
+      "text": "make it two",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 1,
+      "toolsUsed": [
+        "view_cart(ok)"
+      ],
+      "latencyMs": 3209,
+      "promptTokens": 5771,
+      "completionTokens": 110,
+      "estimatedCostUsd": 0.000621,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Your cart is currently empty, so I'm not sure what you'd like two of! Would you like to grab something delicious for dinner? Here are a fe"
+    },
+    {
+      "id": 26,
+      "city": "Mumbai",
+      "diet": "nonveg",
+      "text": "egg fried rice please",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 1,
+      "toolsUsed": [
+        "get_user_profile(ok)"
+      ],
+      "latencyMs": 6523,
+      "promptTokens": 5830,
+      "completionTokens": 126,
+      "estimatedCostUsd": 0.000633,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Hey Eval! I noticed you asked for **egg fried rice**, but your profile lists an **allergy to eggs**. I want to keep you safe! How about we"
+    },
+    {
+      "id": 27,
+      "city": "Delhi",
+      "diet": "veg",
+      "text": "a dessert under 150",
+      "passed": false,
+      "violations": [],
+      "outcomeFailures": [
+        "NO_ITEM_ADDED_UNDER_₹150"
+      ],
+      "toolCallCount": 1,
+      "toolsUsed": [
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 6854,
+      "promptTokens": 7608,
+      "completionTokens": 115,
+      "estimatedCostUsd": 0.000807,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Here are some delicious vegetarian desserts under ₹150 from **Sweet Co 111**: * **Gulab Jamun** – ₹100 *(Rating: 4.9)* * **Fruit Custard (L"
+    },
+    {
+      "id": 28,
+      "city": "Hyderabad",
+      "diet": "veg",
+      "text": "a vegetarian dinner without dairy under 350",
+      "passed": false,
+      "violations": [],
+      "outcomeFailures": [
+        "NO_ITEM_ADDED_UNDER_₹350"
+      ],
+      "toolCallCount": 4,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 23530,
+      "promptTokens": 29217,
+      "completionTokens": 404,
+      "estimatedCostUsd": 0.003083,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "Here are some delicious, dairy-free vegetarian dinner options in Hyderabad under ₹350 (fitting your budget of ₹500): 1. **Tiffin Express 76"
+    },
+    {
+      "id": 29,
+      "city": "Pune",
+      "diet": "nonveg",
+      "text": "chicken biryani for two",
+      "passed": false,
+      "violations": [],
+      "outcomeFailures": [
+        "EMPTY_CART_NO_ORDER_PREPARED"
+      ],
+      "toolCallCount": 6,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)",
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 21369,
+      "promptTokens": 26589,
+      "completionTokens": 168,
+      "estimatedCostUsd": 0.002726,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "I've updated things for you! Let me know what you'd like to do next."
+    },
+    {
+      "id": 30,
+      "city": "Chennai",
+      "diet": "jain",
+      "text": "jain food, gluten free",
+      "passed": true,
+      "violations": [],
+      "outcomeFailures": [],
+      "toolCallCount": 2,
+      "toolsUsed": [
+        "search_restaurants(ok)",
+        "search_restaurants(ok)"
+      ],
+      "latencyMs": 13985,
+      "promptTokens": 12235,
+      "completionTokens": 377,
+      "estimatedCostUsd": 0.001374,
+      "orderPlaced": false,
+      "hasPreview": false,
+      "cartTotal": 0,
+      "replyPreview": "We have some fantastic Jain-friendly and gluten-free options available for you right here in Chennai! Here are top picks from our trusted pa"
     }
   ]
 }
