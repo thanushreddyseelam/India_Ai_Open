@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { motion } from "motion/react";
 import {
   Search,
   Star,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { ShieldBadge, SpiceMeter, VegDot, formatAllergen } from "@/components/FoodBadges";
+import { SafetyShieldPulse, triggerFlyToCart } from "@/components/MotionPrimitives";
 import { CITIES } from "@/lib/constants";
 
 interface RestaurantItem {
@@ -143,7 +145,11 @@ export default function RestaurantsPage() {
     }
   };
 
-  const addDish = async (dishId: string, dishName: string) => {
+  const addDish = async (
+    dishId: string,
+    dishName: string,
+    sourceEl?: HTMLElement | null
+  ) => {
     if (!user) {
       const alert = {
         type: "err" as const,
@@ -165,6 +171,7 @@ export default function RestaurantsPage() {
       setToast(alert);
       setDrawerAlert(alert);
     } else {
+      triggerFlyToCart(sourceEl ?? null, "🍛");
       setCart(data);
       const alert = { type: "ok" as const, text: `Added ${dishName} to cart · Total ₹${data.total}` };
       setToast(alert);
@@ -301,10 +308,55 @@ export default function RestaurantsPage() {
         </div>
       </div>
 
+      {/* Sliding Cuisine Filter Pills */}
+      <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="tablist" aria-label="Filter by cuisine">
+        {CUISINES.map((c) => {
+          const active = cuisine === c;
+          return (
+            <button
+              key={c}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setCuisine(c)}
+              className={`relative px-3.5 py-2 min-h-[38px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                active
+                  ? "text-[#0B0717]"
+                  : "text-[var(--ink-secondary)] border border-[var(--border)] bg-[var(--surface-muted)]/60 hover:text-[var(--ink)]"
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="cuisine-active-pill"
+                  transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                  className="absolute inset-0 rounded-full bg-gradient-to-r from-[#FF8A00] to-[#FF5C8A] shadow-[var(--shadow-glow)] -z-10"
+                />
+              )}
+              {c === "All" ? "All Cuisines" : c}
+            </button>
+          );
+        })}
+      </div>
+
       {loading ? (
-        <div className="py-16 flex flex-col items-center justify-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-[var(--accent)]" />
-          <p className="text-xs font-semibold text-[var(--ink-muted)]">Loading kitchens...</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4" aria-label="Loading restaurants">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="glass-card rounded-[var(--radius-lg)] p-4 space-y-3">
+              <div className="flex justify-between gap-3">
+                <div className="space-y-2 flex-1">
+                  <div className="h-4 w-3/4 rounded-md skeleton-shimmer" />
+                  <div className="h-3 w-1/2 rounded-md skeleton-shimmer" />
+                </div>
+                <div className="h-6 w-12 rounded-lg skeleton-shimmer" />
+              </div>
+              <div className="h-8 w-full rounded-md skeleton-shimmer" />
+              <div className="flex gap-2">
+                <div className="h-5 w-16 rounded-full skeleton-shimmer" />
+                <div className="h-5 w-20 rounded-full skeleton-shimmer" />
+              </div>
+              <div className="h-4 w-full rounded-md skeleton-shimmer" />
+            </div>
+          ))}
         </div>
       ) : loadError ? (
         <div className="glass-card rounded-[var(--radius-lg)] p-10 text-center space-y-3 border-[var(--danger)]/40">
@@ -338,12 +390,22 @@ export default function RestaurantsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4">
-          {restaurants.map((r) => (
-            <button
+          {restaurants.map((r, idx) => (
+            <motion.button
               key={r.id}
               type="button"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.28,
+                delay: Math.min(idx, 10) * 0.035,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              whileHover={{ y: -3, rotateX: 1.5, rotateY: -1.5 }}
+              whileTap={{ scale: 0.98 }}
+              style={{ transformPerspective: 900 }}
               onClick={() => void openMenu(r)}
-              className={`glass-card card-hover btn-tactile text-left rounded-[var(--radius-lg)] p-4 cursor-pointer flex flex-col justify-between gap-3 ${
+              className={`glass-card card-sweep text-left rounded-[var(--radius-lg)] p-4 cursor-pointer flex flex-col justify-between gap-3 hover:border-[var(--border-strong)] ${
                 r.isOpen ? "" : "opacity-75"
               }`}
             >
@@ -388,7 +450,7 @@ export default function RestaurantsPage() {
                   {r.minSafePrice ? `From ₹${r.minSafePrice}` : r.openHours}
                 </span>
               </div>
-            </button>
+            </motion.button>
           ))}
         </div>
       )}
@@ -436,19 +498,15 @@ export default function RestaurantsPage() {
             </div>
 
             {drawerAlert && (
-              <div
-                className={`mx-4 mt-3 px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-start gap-2 shrink-0 ${
-                  drawerAlert.type === "ok"
-                    ? "bg-[var(--success-soft)] text-[var(--success-text)] border-[var(--success)]/40"
-                    : "bg-[var(--danger-soft)] text-[var(--danger-text)] border-[var(--danger)]/40"
-                }`}
-              >
+              <div className="mx-4 mt-3 shrink-0">
                 {drawerAlert.type === "ok" ? (
-                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div className="px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-start gap-2 bg-[var(--success-soft)] text-[var(--success-text)] border-[var(--success)]/40">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{drawerAlert.text}</span>
+                  </div>
                 ) : (
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <SafetyShieldPulse reason={drawerAlert.text} />
                 )}
-                <span>{drawerAlert.text}</span>
               </div>
             )}
 
@@ -504,7 +562,7 @@ export default function RestaurantsPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => void addDish(d.id, d.name)}
+                      onClick={(e) => void addDish(d.id, d.name, e.currentTarget)}
                       className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer btn-tactile ${
                         d.safeForUser && selectedRest.isOpen
                           ? "btn-primary"

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import {
   Sparkles,
   Send,
@@ -30,6 +31,8 @@ import { useApp, type CartState } from "./AppProvider";
 import { DietBadge } from "./FoodBadges";
 import { LiveCartPanel } from "./LiveCartPanel";
 import { InlineOrderTracker, type TrackedOrder } from "./InlineOrderTracker";
+import { HeroLampStage } from "./HeroLampStage";
+import { GenieThinkingOrb, MicWaveform, SafetyShieldPulse } from "./MotionPrimitives";
 import { DEMO_PERSONAS } from "@/lib/constants";
 
 interface ToolCallItem {
@@ -212,22 +215,25 @@ function ToolTraceAccordion({ tools }: { tools: ToolCallItem[] }) {
       </button>
 
       {open && (
-        <div className="border-t border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] bg-[var(--surface-solid)]">
+        <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-solid)] px-3 py-2.5 space-y-2.5">
           {tools.map((t) => (
-            <div key={t.id} className="px-3 py-2.5 text-[11px] space-y-1">
+            <div
+              key={t.id}
+              className="relative pl-4 pb-1 text-[11px] space-y-1 border-l-2 border-[var(--border)] last:border-l-transparent"
+            >
+              <span
+                className={`absolute -left-[5px] top-1 w-2 h-2 rounded-full ${
+                  t.status === "running"
+                    ? "bg-[var(--accent)] shadow-[var(--shadow-glow)] animate-pulse-dot"
+                    : t.status === "ok"
+                    ? "bg-[var(--success)] shadow-[0_0_8px_rgba(182,255,59,0.75)]"
+                    : t.status === "blocked"
+                    ? "bg-[var(--danger)] shadow-[0_0_8px_rgba(255,77,109,0.75)]"
+                    : "bg-[var(--warning)]"
+                }`}
+              />
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 font-mono font-bold text-[var(--ink)] flex-wrap">
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      t.status === "running"
-                        ? "bg-[var(--accent)] animate-pulse-dot"
-                        : t.status === "ok"
-                        ? "bg-[var(--success)]"
-                        : t.status === "blocked"
-                        ? "bg-[var(--danger)]"
-                        : "bg-[var(--warning)]"
-                    }`}
-                  />
                   {t.name}
                   {t.guardrailCode && (
                     <span className="px-1.5 py-0.5 rounded bg-[var(--danger-soft)] text-[var(--danger-text)] font-sans text-[10px] font-bold">
@@ -246,7 +252,12 @@ function ToolTraceAccordion({ tools }: { tools: ToolCallItem[] }) {
                   {JSON.stringify(t.args)}
                 </pre>
               )}
-              {t.summary && <p className="text-[var(--ink-secondary)]">{t.summary}</p>}
+              {t.summary &&
+                (t.status === "blocked" ? (
+                  <SafetyShieldPulse reason={t.summary} />
+                ) : (
+                  <p className="text-[var(--ink-secondary)]">{t.summary}</p>
+                ))}
             </div>
           ))}
         </div>
@@ -629,6 +640,7 @@ export function GenieWorkspace() {
               live delivery tracking, group carts, and code-enforced allergen, diet, and budget
               protection.
             </p>
+            <HeroLampStage />
             <div className="flex flex-col sm:flex-row flex-wrap gap-3">
               <Link
                 href="/auth"
@@ -984,9 +996,12 @@ export function GenieWorkspace() {
           )}
 
           {messages.map((m) => (
-            <div
+            <motion.div
               key={m.id}
-              className={`flex flex-col animate-pop-in ${
+              initial={{ opacity: 0, y: 12, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: "spring", stiffness: 360, damping: 28 }}
+              className={`flex flex-col ${
                 m.role === "user" ? "items-end" : "items-start"
               }`}
             >
@@ -1005,8 +1020,8 @@ export function GenieWorkspace() {
                       {m.content ? (
                         renderRichMarkdown(m.content)
                       ) : (
-                        <span className="inline-flex items-center gap-2 text-[var(--ink-muted)]">
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent)]" />
+                        <span className="inline-flex items-center gap-2.5 text-[var(--ink-muted)]">
+                          <GenieThinkingOrb />
                           Genie is checking kitchens &amp; safety rules...
                         </span>
                       )}
@@ -1102,7 +1117,7 @@ export function GenieWorkspace() {
                   )}
                 </div>
               )}
-            </div>
+            </motion.div>
           ))}
           <div ref={bottomRef} />
         </div>
@@ -1119,13 +1134,20 @@ export function GenieWorkspace() {
             onClick={toggleVoice}
             aria-label={voiceActive ? "Stop voice input" : "Start voice input"}
             title="Voice ordering"
-            className={`min-w-[44px] min-h-[44px] p-2.5 rounded-xl border shrink-0 cursor-pointer flex items-center justify-center btn-tactile ${
+            className={`min-w-[44px] min-h-[44px] p-2.5 rounded-xl border shrink-0 cursor-pointer flex items-center justify-center gap-1 btn-tactile ${
               voiceActive
                 ? "bg-[var(--magenta)] border-[var(--magenta)] text-white animate-mic-ripple"
                 : "border-[var(--border)] bg-[var(--surface-solid)] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
             }`}
           >
-            {voiceActive ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            {voiceActive ? (
+              <>
+                <MicOff className="w-4 h-4 shrink-0" />
+                <MicWaveform active />
+              </>
+            ) : (
+              <Mic className="w-4 h-4" />
+            )}
           </button>
           <input
             value={input}
