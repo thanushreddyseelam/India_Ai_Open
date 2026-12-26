@@ -406,13 +406,13 @@ export function GenieWorkspace() {
     }
   };
 
-  const handleDemoLogin = async (email: string, password: string) => {
+  const handleDemoLogin = async (email: string, _password: string) => {
     setDemoLoading(email);
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch("/api/auth/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email }),
       });
       if (res.ok) await refreshAuth();
     } finally {

@@ -50,7 +50,10 @@ Password for all demo personas: `TwiggyDemo@2026`
 |---|---|---|
 | Arjun | `arjun.veg@twiggy.demo` | `veg` · No `peanut` · Bengaluru · ₹350 |
 | Meera | `meera.jain@twiggy.demo` | `jain` · No `gluten` · Mumbai · ₹450 |
+| Kavya | `kavya.egg@twiggy.demo` | `eggetarian` · No `soy` · Delhi · ₹400 |
 | Rohit | `rohit.nonveg@twiggy.demo` | `nonveg` · No `shellfish` · Chennai · ₹600 |
+
+*(One-click demo buttons in the web UI spin up a fresh, isolated copy of the chosen persona per session, while `POST /api/auth/login` with the table credentials above continues to work for automated testing.)*
 
 ---
 

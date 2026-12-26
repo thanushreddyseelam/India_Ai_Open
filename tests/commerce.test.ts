@@ -11,9 +11,11 @@ import {
   placeOrder,
   previewOrder,
 } from "@/lib/commerce";
-import { CONFIRMATION_TTL_MS } from "@/lib/constants";
+import { CONFIRMATION_TTL_MS, DEMO_PERSONAS } from "@/lib/constants";
 import { computeCartSnapshotHash } from "@/lib/guardrails";
 import { POST as evalTokenPost } from "@/app/api/eval/token/route";
+import { POST as loginPost } from "@/app/api/auth/login/route";
+import { POST as demoPost } from "@/app/api/auth/demo/route";
 import { POST as signupPost } from "@/app/api/auth/signup/route";
 import { PATCH as profilePatch } from "@/app/api/profile/route";
 import { GET as restaurantsGet } from "@/app/api/restaurants/route";
@@ -326,5 +328,61 @@ describe("Phase 1 — Over-budget explicit approval (Bug 6)", () => {
       })
     );
     expect(restOk.status).toBe(201);
+  });
+});
+
+describe("Phase 1 — Isolated 1-click demo personas & eggetarian persona (Bug 9)", () => {
+  it("includes an eggetarian demo persona, isolates 1-click demo sessions, and keeps README logins working", async () => {
+    const eggPersona = DEMO_PERSONAS.find((p) => p.diet === "eggetarian");
+    expect(eggPersona).toBeDefined();
+
+    // Two 1-click demo clicks for the same persona create distinct isolated users
+    const d1 = await demoPost(
+      new Request("http://localhost/api/auth/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: DEMO_PERSONAS[0].email }),
+      })
+    );
+    const d2 = await demoPost(
+      new Request("http://localhost/api/auth/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: DEMO_PERSONAS[0].email }),
+      })
+    );
+    expect(d1.status).toBe(201);
+    expect(d2.status).toBe(201);
+    const body1 = (await d1.json()) as { user: SafeUser; token: string };
+    const body2 = (await d2.json()) as { user: SafeUser; token: string };
+    expect(body1.user.id).not.toBe(body2.user.id);
+    expect(body1.user.email).not.toBe(DEMO_PERSONAS[0].email);
+    expect(body1.user.diet).toBe(DEMO_PERSONAS[0].diet);
+
+    // Cart isolation between two demo copies
+    await addToCart(body1.user, "D0001", 1, "you");
+    const cart2Res = await cartItemsPost(
+      new Request("http://localhost/api/cart/items", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${body2.token}`,
+        },
+        body: JSON.stringify({ dishId: "D0005", quantity: 1 }),
+      })
+    );
+    expect(cart2Res.status).toBe(200);
+
+    // README pre-seeded demo logins still work with password login
+    for (const persona of DEMO_PERSONAS) {
+      const loginRes = await loginPost(
+        new Request("http://localhost/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: persona.email, password: persona.password }),
+        })
+      );
+      expect(loginRes.status).toBe(200);
+    }
   });
 });

@@ -65,10 +65,10 @@ export default function AuthPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch("/api/auth/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: p.email, password: p.password }),
+        body: JSON.stringify({ email: p.email }),
       });
       if (!res.ok) throw new Error("Demo login failed");
       await refreshAuth();

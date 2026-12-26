@@ -193,6 +193,15 @@ export const DEMO_PERSONAS = [
     budget: 450,
   },
   {
+    email: "kavya.egg@twiggy.demo",
+    password: "TwiggyDemo@2026",
+    name: "Kavya (Eggetarian · No Soy)",
+    diet: "eggetarian" as Diet,
+    allergens: ["soy"],
+    city: "Delhi",
+    budget: 400,
+  },
+  {
     email: "rohit.nonveg@twiggy.demo",
     password: "TwiggyDemo@2026",
     name: "Rohit (Non-Veg · No Shellfish)",
