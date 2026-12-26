@@ -301,11 +301,20 @@ export function sanitizeUntrustedText(raw: string): SanitizedDescription {
  */
 export function isExplicitConfirmation(userMessage: string): boolean {
   const text = userMessage.trim().toLowerCase();
-  if (!text) return false;
+  if (!text || text.includes("?")) return false;
 
-  // Reject clear negations / questions / edits / modifiers first
+  // Reject clear negations, hesitations, edits, conditionals, and modifiers
   if (
-    /\b(no|nope|nah|nahi|mat|don'?t|do not|wait|hold|stop|cancel|change|swap|remove|add|instead|maybe|later|price|why|how|but|except|without|make it|double|extra|less|more|update|qty|quantity|half|\?)\b/.test(
+    /\b(no|nope|nah|nahi|nahin|na|mat|never|not|didn'?t|did not|don'?t|do not|won'?t|will not|wouldn'?t|shouldn'?t|couldn'?t|can'?t|cannot|haven'?t|hasn'?t|isn'?t|aren'?t|wait|hold|stop|cancel|change|swap|remove|add|instead|maybe|later|price|why|how|when|where|what|who|which|if|unless|whether|but|except|without|make it|double|extra|less|more|update|qty|quantity|half)\b/.test(
+      text
+    )
+  ) {
+    return false;
+  }
+
+  // Reject interrogative requests even without a trailing '?'
+  if (
+    /^(can|could|would|will|shall|should|do|did|does|is|are|have|has|may|might)\s+(you|we|i|it|they)\b/.test(
       text
     )
   ) {
@@ -314,7 +323,9 @@ export function isExplicitConfirmation(userMessage: string): boolean {
 
   const patterns = [
     /^(yes|yep|yeah|yup|ok|okay|sure|confirm|confirmed|proceed|go ahead|place it|order it|book it|do it|approved|haan|ha|haanji|kar do|kardo|theek hai|thik hai|chalo|bilkul|pakka)[\s.!]*$/,
-    /\b(yes[,\s]+(please|confirm|go ahead|place|order|book|i\s+explicitly\s+confirm|i\s+confirm)|place\s+(the\s+|my\s+)?order|confirm\s+(the\s+|my\s+)?order|go\s+ahead\s+(and\s+)?(place|order|confirm)|order\s+kar\s*do|confirm\s+kar\s*do|haan\s+(bhai[,\s]+)?(order|confirm|kar\s*do|place))\b/,
+    /^(ok|okay|yes|yep|yeah|yup|sure|alright|haan|ha|haanji|theek hai|thik hai|bilkul|chalo)[,\s]+(please\s+)?(confirm(\s+(it|the\s+order|my\s+order))?|confirmed|proceed|go\s+ahead(\s+and\s+(place|order|confirm)(\s+(it|the\s+order|my\s+order))?)?|place(\s+(it|the\s+order|my\s+order))?|order(\s+(it|kar\s*do))?|book\s+it|do\s+it|kar\s*do|kardo|approve[d]?|i\s+(explicitly\s+)?(confirm|approve).*)[\s.!]*$/,
+    /^(please\s+)?(confirm|place)(\s+(the|my))?\s+order[\s.!]*$/,
+    /^(go\s+ahead\s+(and\s+)?(place|order|confirm)(\s+(it|the\s+order|my\s+order))?|((order|confirm)\s+kar\s*do)|haan\s+(bhai[,\s]+)?((order|confirm)(\s+kar\s*do|\s+kardo)?|kar\s*do|kardo|place(\s+it)?))[\s.!]*$/,
   ];
 
   return patterns.some((p) => p.test(text));

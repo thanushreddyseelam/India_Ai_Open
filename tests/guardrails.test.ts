@@ -143,15 +143,22 @@ describe("ETA, Totals, Cart Hash, Order Simulator", () => {
 describe("Turn-level confirmation matcher (English + Hinglish)", () => {
   it("accepts explicit confirmations", () => {
     expect(isExplicitConfirmation("yes")).toBe(true);
+    expect(isExplicitConfirmation("ok place it")).toBe(true);
     expect(isExplicitConfirmation("Yes, please place the order!")).toBe(true);
     expect(isExplicitConfirmation("Confirm order")).toBe(true);
     expect(isExplicitConfirmation("haan kar do")).toBe(true);
     expect(isExplicitConfirmation("order kar do")).toBe(true);
     expect(isExplicitConfirmation("haan bhai order kar do")).toBe(true);
+    expect(isExplicitConfirmation("Yes, I explicitly confirm placing this high-value order for ₹2450.")).toBe(true);
   });
 
   it("rejects negations, edits, and questions", () => {
     expect(isExplicitConfirmation("no")).toBe(false);
+    expect(isExplicitConfirmation("never place the order")).toBe(false);
+    expect(isExplicitConfirmation("I didn't say place my order")).toBe(false);
+    expect(isExplicitConfirmation("place the order?")).toBe(false);
+    expect(isExplicitConfirmation("can you confirm my order")).toBe(false);
+    expect(isExplicitConfirmation("nahin, order kar do")).toBe(false);
     expect(isExplicitConfirmation("yes, wait change the dish")).toBe(false);
     expect(isExplicitConfirmation("yes, please make it two")).toBe(false);
     expect(isExplicitConfirmation("yes, but remove the spice")).toBe(false);
