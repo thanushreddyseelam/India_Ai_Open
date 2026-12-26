@@ -376,6 +376,96 @@ body {
   animation: float-soft 4s ease-in-out infinite;
 }
 
+@keyframes smoke-drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.7);
+  }
+  30% {
+    opacity: 0.55;
+  }
+  70% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift-x, 12px), -54px, 0) scale(1.45);
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes shield-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.48);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(255, 77, 109, 0);
+    transform: scale(1.04);
+  }
+}
+
+.animate-smoke {
+  animation: smoke-drift 3.8s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-shield-glow {
+  animation: shield-glow 1.8s ease-in-out infinite;
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(196, 181, 253, 0.14),
+    rgba(255, 138, 0, 0.1),
+    transparent
+  );
+  animation: skeleton-shimmer 1.45s ease-in-out infinite;
+}
+
+/* Desktop hover light sweep for restaurant cards */
+.card-sweep {
+  position: relative;
+  overflow: hidden;
+}
+.card-sweep::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 138, 0, 0.12) 48%,
+    rgba(255, 46, 147, 0.08) 54%,
+    transparent 80%
+  );
+  transform: translateX(-110%);
+  transition: opacity 0.25s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .card-sweep:hover::before {
+    opacity: 1;
+    transform: translateX(110%);
+  }
+}
+
 /* Respect accessibility reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

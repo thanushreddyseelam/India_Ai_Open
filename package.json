@@ -23,6 +23,7 @@
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.38.4",
     "lucide-react": "^0.475.0",
+    "motion": "^15.0.3",
     "next": "^15.2.4",
     "postgres": "^4.3.0",
     "react": "^19.0.0",

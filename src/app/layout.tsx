@@ -19,6 +19,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
   title: "Twiggy Genie — Midnight Food Bazaar Over MCP",
   description:
     "Order food from any AI assistant across 6 Indian cities with code-enforced allergen, diet, budget, and prompt-injection protection.",
