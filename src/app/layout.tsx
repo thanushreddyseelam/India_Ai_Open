@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/components/AppProvider";
 import { Navbar } from "@/components/Navbar";
+import { MotionRoot } from "@/components/MotionPrimitives";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -57,8 +58,10 @@ export default function RootLayout({
       <body className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] antialiased">
         <div className="bazaar-mesh" aria-hidden="true" />
         <AppProvider>
-          <Navbar />
-          <main className="flex-1 flex flex-col pb-24 sm:pb-0">{children}</main>
+          <MotionRoot>
+            <Navbar />
+            <main className="flex-1 flex flex-col pb-24 sm:pb-0">{children}</main>
+          </MotionRoot>
         </AppProvider>
       </body>
     </html>
