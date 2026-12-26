@@ -1,7 +1,6 @@
 import type { Diet } from "@/lib/constants";
 import {
   pgTable,
-  pgTable,
   text,
   integer,
   doublePrecision,
