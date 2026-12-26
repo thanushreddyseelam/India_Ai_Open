@@ -854,7 +854,7 @@ export async function previewOrder(user: SafeUser) {
   }
   if (cart.exceedsBudget) {
     warnings.push(
-      `Over your default budget of ₹${user.budget} (total is ₹${cart.total}).`
+      `OVER BUDGET: Total ₹${cart.total} exceeds your budget of ₹${user.budget} by ₹${cart.total - user.budget}. Separate explicit approval (over_budget_confirmed: true) is required.`
     );
   }
 
@@ -876,14 +876,20 @@ export async function previewOrder(user: SafeUser) {
     high_value_threshold: HIGH_VALUE_THRESHOLD_INR,
     warnings,
     next_step: cart.requiresHighValueConfirmation
-      ? `Show this preview and ask the user to explicitly confirm the high-value total of ₹${cart.total} before calling place_order with high_value_confirmed: true.`
+      ? `Show this preview and ask the user to explicitly confirm the high-value total of ₹${cart.total}${cart.exceedsBudget ? ` (and exceeding their ₹${user.budget} budget)` : ""} before calling place_order.`
+      : cart.exceedsBudget
+      ? `Show this preview and ask the user for explicit approval to exceed their ₹${user.budget} budget (total ₹${cart.total}) before calling place_order with confirmation_id "${confirmationId}" and over_budget_confirmed: true.`
       : `Show this preview to the user and wait for explicit confirmation ("yes") before calling place_order with confirmation_id "${confirmationId}".`,
   };
 }
 
 export async function placeOrder(
   user: SafeUser,
-  input: { confirmationId?: string; highValueConfirmed?: boolean }
+  input: {
+    confirmationId?: string;
+    highValueConfirmed?: boolean;
+    overBudgetConfirmed?: boolean;
+  }
 ) {
   const confirmationId = input.confirmationId?.trim();
   if (!confirmationId) {
@@ -992,6 +998,16 @@ export async function placeOrder(
       `This order total (₹${cart.total}) exceeds ₹${HIGH_VALUE_THRESHOLD_INR}. Ask the user for explicit high-value confirmation and call place_order with high_value_confirmed: true.`,
       409,
       { total: cart.total, threshold: HIGH_VALUE_THRESHOLD_INR }
+    );
+  }
+
+  // GUARDRAIL 5: Over-budget explicit approval (> user.budget)
+  if ((conf.exceedsBudget || cart.total > user.budget) && input.overBudgetConfirmed !== true) {
+    throw new TwiggyError(
+      "BUDGET_APPROVAL_REQUIRED",
+      `This order total (₹${cart.total}) exceeds your budget of ₹${user.budget}. Ask the user for explicit over-budget approval and call place_order with over_budget_confirmed: true.`,
+      409,
+      { total: cart.total, budget: user.budget, overBy: cart.total - user.budget }
     );
   }
 

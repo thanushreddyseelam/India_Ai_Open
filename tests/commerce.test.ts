@@ -270,3 +270,61 @@ describe("Phase 1 — Chat restriction persistence & enforcement (Bug 5)", () =>
     expect(placeRestRes.status).toBe(422);
   });
 });
+
+describe("Phase 1 — Over-budget explicit approval (Bug 6)", () => {
+  it("blocks over-budget orders without separate overBudgetConfirmed=true and succeeds when approved", async () => {
+    const { user: lowBudgetUser, token } = await createEvalUser({
+      diet: "veg",
+      allergens: [],
+      city: "Bengaluru",
+      budget: 300,
+    });
+
+    // D0001 is ₹343 -> total ₹395 > ₹300 budget
+    await addToCart(lowBudgetUser, "D0001", 1, "you", { replaceRestaurant: true });
+    const prev = await previewOrder(lowBudgetUser);
+    expect(prev.exceeds_budget).toBe(true);
+
+    // Fails without overBudgetConfirmed
+    await expect(
+      placeOrder(lowBudgetUser, { confirmationId: prev.confirmation_id })
+    ).rejects.toMatchObject({ code: "BUDGET_APPROVAL_REQUIRED" });
+
+    // Passing highValueConfirmed alone must NOT bypass budget approval
+    await expect(
+      placeOrder(lowBudgetUser, {
+        confirmationId: prev.confirmation_id,
+        highValueConfirmed: true,
+      } as never)
+    ).rejects.toMatchObject({ code: "BUDGET_APPROVAL_REQUIRED" });
+
+    // Fails via REST without over_budget_confirmed
+    const restBlocked = await ordersPost(
+      new Request("http://localhost/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ confirmation_id: prev.confirmation_id }),
+      })
+    );
+    expect(restBlocked.status).toBe(409);
+
+    // Succeeds via REST with over_budget_confirmed: true
+    const restOk = await ordersPost(
+      new Request("http://localhost/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          confirmation_id: prev.confirmation_id,
+          over_budget_confirmed: true,
+        }),
+      })
+    );
+    expect(restOk.status).toBe(201);
+  });
+});

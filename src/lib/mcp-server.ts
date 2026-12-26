@@ -338,7 +338,7 @@ export function createTwiggyMcpServer(user: SafeUser): McpServer {
     "place_order",
     {
       description:
-        "Place an order from the current cart. MUST include a valid, unexpired, unused confirmation_id returned by preview_order matching the exact unchanged cart. For totals above ₹2,000, MUST pass high_value_confirmed=true after explicit user confirmation.",
+        "Place an order from the current cart. MUST include a valid, unexpired, unused confirmation_id returned by preview_order matching the exact unchanged cart. For totals above ₹2,000, MUST pass high_value_confirmed=true after explicit user confirmation. For totals exceeding the user's budget, MUST pass over_budget_confirmed=true after explicit user approval.",
       inputSchema: {
         confirmation_id: z
           .string()
@@ -349,6 +349,11 @@ export function createTwiggyMcpServer(user: SafeUser): McpServer {
           .optional()
           .default(false)
           .describe("Required to be true when order total exceeds ₹2,000 and the user explicitly re-confirmed."),
+        over_budget_confirmed: z
+          .boolean()
+          .optional()
+          .default(false)
+          .describe("Required to be true when order total exceeds the user's budget and the user explicitly approved."),
       },
       outputSchema: {
         id: z.string(),
@@ -376,6 +381,7 @@ export function createTwiggyMcpServer(user: SafeUser): McpServer {
         const order = await placeOrder(user, {
           confirmationId: args.confirmation_id,
           highValueConfirmed: args.high_value_confirmed,
+          overBudgetConfirmed: args.over_budget_confirmed,
         });
         return okTool(
           order as unknown as Record<string, unknown>,

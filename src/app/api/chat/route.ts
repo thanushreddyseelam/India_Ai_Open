@@ -114,6 +114,7 @@ export async function POST(req: Request) {
             metadata: {
               preview: result.preview,
               highValuePreview: Boolean(result.preview?.requires_high_value_confirmation),
+              overBudgetPreview: Boolean(result.preview?.exceeds_budget),
               orderCreated: result.orderCreated,
               latencyMs: result.latencyMs,
               promptTokens: result.promptTokens,

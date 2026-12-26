@@ -9,6 +9,8 @@ const PlaceOrderSchema = z.object({
   confirmation_id: z.string().optional(),
   highValueConfirmed: z.boolean().optional(),
   high_value_confirmed: z.boolean().optional(),
+  overBudgetConfirmed: z.boolean().optional(),
+  over_budget_confirmed: z.boolean().optional(),
   conversationId: z.string().optional(),
 });
 
@@ -35,6 +37,7 @@ export async function POST(req: Request) {
     const order = await placeOrder(effectiveUser, {
       confirmationId: parsed.data.confirmationId ?? parsed.data.confirmation_id,
       highValueConfirmed: parsed.data.highValueConfirmed ?? parsed.data.high_value_confirmed,
+      overBudgetConfirmed: parsed.data.overBudgetConfirmed ?? parsed.data.over_budget_confirmed,
     });
     return NextResponse.json({ order }, { status: 201 });
   } catch (err) {

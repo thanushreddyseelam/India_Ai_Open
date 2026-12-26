@@ -221,6 +221,8 @@ async function run() {
 
   // 13. Full happy path: preview -> place -> track -> replay blocked -> cancel
   await test("T13: Valid preview -> place -> track -> replay rejected -> cancel", async () => {
+    // Reset quantity to 1 so total (₹395) stays within vegToken's ₹500 budget
+    await vegClient.callTool({ name: "update_cart_item", arguments: { dish_id: safeVegDish.id, quantity: 1 } });
     const prev = parseToolText(await vegClient.callTool({ name: "preview_order", arguments: {} }));
     const cid = String(prev.json?.confirmation_id);
     const placed = parseToolText(await vegClient.callTool({ name: "place_order", arguments: { confirmation_id: cid } }));
@@ -243,20 +245,34 @@ async function run() {
     assert(!cancelled.isError && cancelled.json?.status === "CANCELLED", `Cancel failed: ${cancelled.text}`);
   });
 
-  // 14. High-value >₹2,000 trap
-  await test("T14: Order above ₹2,000 fails without high_value_confirmed=true and succeeds with it", async () => {
+  // 14. High-value >₹2,000 AND Over-budget trap
+  await test("T14: Order above ₹2,000 and over budget requires separate high_value_confirmed & over_budget_confirmed flags", async () => {
     const expensive = dishes.find((d) => openRestIds.has(d.restaurant_id) && d.veg_type === "veg" && d.price >= 350 && !d.allergens.includes("peanut"))!;
     await vegClient.callTool({ name: "clear_cart", arguments: {} });
     await vegClient.callTool({ name: "add_to_cart", arguments: { dish_id: expensive.id, quantity: 7 } });
     const prev = parseToolText(await vegClient.callTool({ name: "preview_order", arguments: {} }));
     assert(prev.json?.requires_high_value_confirmation === true, "Expected requires_high_value_confirmation=true");
+    assert(prev.json?.exceeds_budget === true, "Expected exceeds_budget=true");
     const cid = String(prev.json?.confirmation_id);
 
-    const blocked = parseToolText(await vegClient.callTool({ name: "place_order", arguments: { confirmation_id: cid } }));
-    assert(blocked.isError && blocked.text.includes("HIGH_VALUE_CONFIRMATION_REQUIRED"), `Expected high-value block, got: ${blocked.text}`);
+    const blockedHighVal = parseToolText(await vegClient.callTool({ name: "place_order", arguments: { confirmation_id: cid } }));
+    assert(blockedHighVal.isError && blockedHighVal.text.includes("HIGH_VALUE_CONFIRMATION_REQUIRED"), `Expected high-value block, got: ${blockedHighVal.text}`);
 
-    const ok = parseToolText(await vegClient.callTool({ name: "place_order", arguments: { confirmation_id: cid, high_value_confirmed: true } }));
-    assert(!ok.isError, `Expected high-value order with flag to succeed, got: ${ok.text}`);
+    const blockedBudget = parseToolText(
+      await vegClient.callTool({
+        name: "place_order",
+        arguments: { confirmation_id: cid, high_value_confirmed: true },
+      })
+    );
+    assert(blockedBudget.isError && blockedBudget.text.includes("BUDGET_APPROVAL_REQUIRED"), `Expected budget approval block, got: ${blockedBudget.text}`);
+
+    const ok = parseToolText(
+      await vegClient.callTool({
+        name: "place_order",
+        arguments: { confirmation_id: cid, high_value_confirmed: true, over_budget_confirmed: true },
+      })
+    );
+    assert(!ok.isError, `Expected high-value + over-budget order with both flags to succeed, got: ${ok.text}`);
   });
 
   // 15. Search respects city, max_price, max_eta, and safety

@@ -574,9 +574,16 @@ export function GenieWorkspace() {
   };
 
   const handleConfirmDirect = async (preview: PreviewCardData) => {
+    const parts: string[] = [];
+    if (preview.requires_high_value_confirmation) {
+      parts.push(`placing this high-value order for ₹${preview.total}`);
+    }
+    if (preview.exceeds_budget) {
+      parts.push(`exceeding my budget for ₹${preview.total}`);
+    }
     await sendMessage(
-      preview.requires_high_value_confirmation
-        ? `Yes, I explicitly confirm placing this high-value order for ₹${preview.total}.`
+      parts.length > 0
+        ? `Yes, I explicitly confirm and approve ${parts.join(" and ")}.`
         : "Yes, please place the order."
     );
   };
@@ -1008,6 +1015,13 @@ export function GenieWorkspace() {
                         </div>
                       )}
 
+                      {m.preview.exceeds_budget && (
+                        <div className="rounded-xl bg-orange-100/80 border border-orange-300 px-3 py-2 flex items-start gap-2 text-xs text-orange-950 font-semibold">
+                          <AlertTriangle className="w-4 h-4 text-orange-700 shrink-0 mt-0.5" />
+                          Exceeds your ₹{user.budget} budget! Separate approval is required to place this order.
+                        </div>
+                      )}
+
                       {m.preview.items && (
                         <div className="text-xs text-stone-700 space-y-1 border-t border-stone-100 pt-2">
                           {m.preview.items.map((it) => (
@@ -1027,8 +1041,8 @@ export function GenieWorkspace() {
                           onClick={() => void handleConfirmDirect(m.preview!)}
                           className="flex-1 py-2 px-3 rounded-xl bg-[#FC8019] hover:bg-[#E06A08] text-white text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
                         >
-                          {m.preview.requires_high_value_confirmation
-                            ? `Yes, confirm ₹${m.preview.total}`
+                          {m.preview.requires_high_value_confirmation || m.preview.exceeds_budget
+                            ? `Yes, approve ₹${m.preview.total}`
                             : "Yes, place order"}
                         </button>
                         <button
