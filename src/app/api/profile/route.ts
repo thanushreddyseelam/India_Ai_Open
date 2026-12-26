@@ -44,7 +44,7 @@ export async function PATCH(req: Request) {
     if (parsed.data.name !== undefined) updates.name = parsed.data.name.trim();
     if (parsed.data.diet !== undefined) updates.diet = parsed.data.diet;
     if (parsed.data.allergens !== undefined) {
-      updates.allergens = normalizeAllergens(parsed.data.allergens);
+      updates.allergens = normalizeAllergens(parsed.data.allergens, { strict: true });
     }
     if (parsed.data.city !== undefined) {
       const cityInfo = normalizeCity(parsed.data.city);

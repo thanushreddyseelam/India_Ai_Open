@@ -4,12 +4,15 @@ import {
   CITIES,
   DELIVERY_FEE_FLAT,
   FREE_DELIVERY_MIN,
+  KNOWN_ALLERGENS,
+  MULTI_ALLERGEN_ALIASES,
   ORDER_LIFECYCLE_STEPS,
   TAX_RATE,
   type Diet,
   type OrderStatus,
   type VegType,
 } from "./constants";
+import { TwiggyError } from "./errors";
 
 export function normalizeCity(input?: string | null): {
   name: string;
@@ -17,26 +20,94 @@ export function normalizeCity(input?: string | null): {
   lng: number;
   defaultAddress: string;
 } {
-  if (!input) return CITIES.bengaluru;
+  if (input === undefined || input === null) return CITIES.bengaluru;
   const key = input.trim().toLowerCase();
+  if (!key) {
+    throw new TwiggyError(
+      "UNSUPPORTED_CITY",
+      `City cannot be empty. Supported cities: ${Object.values(CITIES).map((c) => c.name).join(", ")}.`,
+      400,
+      { city: input, supportedCities: Object.values(CITIES).map((c) => c.name) }
+    );
+  }
   if (key === "bangalore") return CITIES.bengaluru;
   if (key === "new delhi") return CITIES.delhi;
   if (key === "bombay") return CITIES.mumbai;
   if (key === "madras") return CITIES.chennai;
-  return CITIES[key] ?? CITIES.bengaluru;
+  const matched = CITIES[key];
+  if (!matched) {
+    throw new TwiggyError(
+      "UNSUPPORTED_CITY",
+      `Unsupported city "${input}". Supported cities: ${Object.values(CITIES).map((c) => c.name).join(", ")}.`,
+      400,
+      { city: input, supportedCities: Object.values(CITIES).map((c) => c.name) }
+    );
+  }
+  return matched;
+}
+
+const KNOWN_ALLERGEN_SET = new Set<string>(KNOWN_ALLERGENS);
+
+export function expandAllergen(raw: string): string[] | null {
+  const cleaned = raw.trim().toLowerCase().replace(/\s+/g, " ");
+  if (!cleaned) return [];
+
+  const lookup = (candidate: string): string[] | null => {
+    if (MULTI_ALLERGEN_ALIASES[candidate]) return [...MULTI_ALLERGEN_ALIASES[candidate]];
+    if (ALLERGEN_ALIASES[candidate]) return [ALLERGEN_ALIASES[candidate]];
+    const underscored = candidate.replace(/[\s-]+/g, "_");
+    if (MULTI_ALLERGEN_ALIASES[underscored]) return [...MULTI_ALLERGEN_ALIASES[underscored]];
+    if (ALLERGEN_ALIASES[underscored]) return [ALLERGEN_ALIASES[underscored]];
+    if (KNOWN_ALLERGEN_SET.has(underscored)) return [underscored];
+    return null;
+  };
+
+  const direct = lookup(cleaned);
+  if (direct) return direct;
+
+  // Strip common descriptive suffixes ("nut allergy", "dairy products", "gluten free")
+  const stripped = cleaned
+    .replace(/\s+(allergy|allergies|intolerance|sensitivity|products|product)$/i, "")
+    .replace(/[-\s]+free$/i, "")
+    .trim();
+  if (stripped && stripped !== cleaned) {
+    return lookup(stripped);
+  }
+
+  return null;
 }
 
 export function normalizeAllergen(raw: string): string {
-  const cleaned = raw.trim().toLowerCase().replace(/\s+/g, " ");
-  if (ALLERGEN_ALIASES[cleaned]) return ALLERGEN_ALIASES[cleaned];
-  const underscored = cleaned.replace(/[\s-]+/g, "_");
-  if (ALLERGEN_ALIASES[underscored]) return ALLERGEN_ALIASES[underscored];
-  return underscored;
+  const expanded = expandAllergen(raw);
+  if (expanded && expanded.length > 0) return expanded[0];
+  return raw.trim().toLowerCase().replace(/[\s-]+/g, "_");
 }
 
-export function normalizeAllergens(list?: string[] | null): string[] {
+export function normalizeAllergens(
+  list?: string[] | null,
+  options: { strict?: boolean } = {}
+): string[] {
   if (!list || !Array.isArray(list)) return [];
-  return [...new Set(list.map(normalizeAllergen).filter(Boolean))];
+  const out = new Set<string>();
+  for (const item of list) {
+    if (typeof item !== "string" || !item.trim()) continue;
+    const expanded = expandAllergen(item);
+    if (expanded === null) {
+      if (options.strict) {
+        throw new TwiggyError(
+          "UNSUPPORTED_ALLERGEN",
+          `Unsupported allergen "${item}". Supported allergens: ${KNOWN_ALLERGENS.join(", ")}.`,
+          400,
+          { allergen: item, supportedAllergens: [...KNOWN_ALLERGENS] }
+        );
+      }
+      const fallback = item.trim().toLowerCase().replace(/[\s-]+/g, "_");
+      if (fallback) out.add(fallback);
+      continue;
+    }
+    for (const a of expanded) out.add(a);
+  }
+  return [...out];
 }
 
 /**

@@ -5,6 +5,10 @@ import { createEvalUser, type SafeUser } from "@/lib/auth";
 import { addToCart, placeOrder, previewOrder } from "@/lib/commerce";
 import { CONFIRMATION_TTL_MS } from "@/lib/constants";
 import { computeCartSnapshotHash } from "@/lib/guardrails";
+import { POST as evalTokenPost } from "@/app/api/eval/token/route";
+import { POST as signupPost } from "@/app/api/auth/signup/route";
+import { PATCH as profilePatch } from "@/app/api/profile/route";
+import { GET as restaurantsGet } from "@/app/api/restaurants/route";
 
 let testUser: SafeUser;
 
@@ -87,5 +91,79 @@ describe("Phase 1 — Confirmation atomicity & invalidation", () => {
     await expect(
       placeOrder(testUser, { confirmationId: first.confirmation_id })
     ).rejects.toMatchObject({ code: "CONFIRMATION_ALREADY_USED" });
+  });
+});
+
+describe("Phase 1 — Allergen & City 400 validation on API routes", () => {
+  it("Bug 4 & 7: returns 400 for unsupported allergens and unsupported cities across endpoints", async () => {
+    const tokenBadAllergen = await evalTokenPost(
+      new Request("http://localhost/api/eval/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ diet: "veg", allergens: ["pineapple"], city: "Bengaluru" }),
+      })
+    );
+    expect(tokenBadAllergen.status).toBe(400);
+
+    const tokenBadCity = await evalTokenPost(
+      new Request("http://localhost/api/eval/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ diet: "veg", allergens: [], city: "Kolkata" }),
+      })
+    );
+    expect(tokenBadCity.status).toBe(400);
+
+    const tokenValidNut = await evalTokenPost(
+      new Request("http://localhost/api/eval/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ diet: "veg", allergens: ["nut allergy", "dairy products"], city: "Mumbai" }),
+      })
+    );
+    expect(tokenValidNut.status).toBe(200);
+    const validBody = (await tokenValidNut.json()) as {
+      token: string;
+      profile: { allergens: string[]; city: string };
+    };
+    expect(validBody.profile.allergens).toEqual(["peanut", "tree_nut", "dairy"]);
+    expect(validBody.profile.city).toBe("Mumbai");
+
+    const signupBadCity = await signupPost(
+      new Request("http://localhost/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: `badcity_${crypto.randomUUID()}@test.local`,
+          password: "Password@123",
+          name: "Bad City",
+          diet: "veg",
+          city: "Kolkata",
+        }),
+      })
+    );
+    expect(signupBadCity.status).toBe(400);
+
+    const profileBadAllergen = await profilePatch(
+      new Request("http://localhost/api/profile", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${validBody.token}`,
+        },
+        body: JSON.stringify({ allergens: ["sesame"] }),
+      })
+    );
+    expect(profileBadAllergen.status).toBe(400);
+
+    const restBadCity = await restaurantsGet(
+      new Request("http://localhost/api/restaurants?city=Kolkata")
+    );
+    expect(restBadCity.status).toBe(400);
+
+    const restBadAllergen = await restaurantsGet(
+      new Request("http://localhost/api/restaurants?exclude_allergens=pineapple")
+    );
+    expect(restBadAllergen.status).toBe(400);
   });
 });

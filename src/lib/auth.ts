@@ -104,13 +104,35 @@ export function extractBearerToken(req: Request): string | null {
   return match ? match[1].trim() : null;
 }
 
+function parseCookieFromHeader(req: Request, name: string): string | null {
+  const raw = req.headers.get("cookie");
+  if (!raw) return null;
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(idx + 1).trim());
+      } catch {
+        return part.slice(idx + 1).trim();
+      }
+    }
+  }
+  return null;
+}
+
 export async function authenticateRequest(req: Request): Promise<SafeUser | null> {
   const bearer = extractBearerToken(req);
   if (bearer) {
     return getUserByToken(bearer);
   }
-  const cookieStore = await cookies();
-  const cookieToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  let cookieToken: string | undefined;
+  try {
+    const cookieStore = await cookies();
+    cookieToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  } catch {
+    cookieToken = parseCookieFromHeader(req, SESSION_COOKIE_NAME) ?? undefined;
+  }
   if (cookieToken) {
     return getUserByToken(cookieToken);
   }
@@ -159,7 +181,7 @@ export async function createEvalUser(profile: {
   const cityInfo = normalizeCity(profile.city);
   const id = `usr_eval_${crypto.randomUUID()}`;
   const email = `${id}@eval.twiggy.local`;
-  const allergens = normalizeAllergens(profile.allergens);
+  const allergens = normalizeAllergens(profile.allergens, { strict: true });
   const budget = Math.max(50, Math.min(100000, Math.round(profile.budget ?? 500)));
 
   const [inserted] = await db

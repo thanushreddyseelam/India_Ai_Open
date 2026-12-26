@@ -45,6 +45,7 @@ export async function POST(req: Request) {
     }
 
     const cityInfo = normalizeCity(parsed.data.city);
+    const allergens = normalizeAllergens(parsed.data.allergens, { strict: true });
     const id = `usr_${crypto.randomUUID()}`;
     const [inserted] = await db
       .insert(schema.users)
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
         name: parsed.data.name.trim(),
         passwordHash: hashPassword(parsed.data.password),
         diet: parsed.data.diet,
-        allergens: normalizeAllergens(parsed.data.allergens),
+        allergens,
         city: cityInfo.name,
         address: parsed.data.address?.trim() || cityInfo.defaultAddress,
         lat: cityInfo.lat,

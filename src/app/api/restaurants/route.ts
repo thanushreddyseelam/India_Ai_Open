@@ -34,7 +34,7 @@ export async function GET(req: Request) {
         : "rating";
 
     const result = await searchRestaurants(user, {
-      city: searchParams.get("city") ?? undefined,
+      city: searchParams.get("city")?.trim() || undefined,
       cuisine: searchParams.get("cuisine") ?? undefined,
       query: searchParams.get("query") ?? searchParams.get("q") ?? undefined,
       diet,

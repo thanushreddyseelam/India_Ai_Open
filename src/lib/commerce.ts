@@ -18,6 +18,7 @@ import {
   computeDeliveryEta,
   computeSimulatedOrderStatus,
   normalizeAllergens,
+  normalizeCity,
   sanitizeUntrustedText,
   type SanitizedDescription,
 } from "./guardrails";
@@ -97,14 +98,22 @@ export async function searchRestaurants(
   const db = await getDb();
   const applySafety = input.applyUserSafety !== false && user !== null;
   const activeDiet: Diet | null = input.diet ?? (applySafety && user ? user.diet : null);
+  const extraAllergens = input.excludeAllergens
+    ? normalizeAllergens(input.excludeAllergens, { strict: true })
+    : [];
   const excludedAllergens = normalizeAllergens([
     ...(applySafety && user ? user.allergens : []),
-    ...(input.excludeAllergens ?? []),
+    ...extraAllergens,
   ]);
 
   const userLat = user?.lat ?? 12.96801;
   const userLng = user?.lng ?? 77.5871;
-  const targetCity = input.city?.trim() || (user && !input.city ? user.city : undefined);
+  let targetCity: string | undefined;
+  if (input.city !== undefined && input.city.trim().toLowerCase() !== "all") {
+    targetCity = normalizeCity(input.city).name;
+  } else if (input.city === undefined && user) {
+    targetCity = user.city;
+  }
 
   const allRestaurants = targetCity && targetCity.toLowerCase() !== "all"
     ? await db

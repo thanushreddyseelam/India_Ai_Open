@@ -10,6 +10,7 @@ import {
   computeSimulatedOrderStatus,
   isExplicitConfirmation,
   normalizeAllergens,
+  normalizeCity,
   sanitizeUntrustedText,
 } from "@/lib/guardrails";
 
@@ -58,6 +59,32 @@ describe("Allergen safety guardrail", () => {
     const res = checkAllergenSafety(["egg"], { allergens: [], vegType: "egg", name: "Egg Fried Rice" });
     expect(res.ok).toBe(false);
     expect(res.conflicts).toContain("egg");
+  });
+
+  it("expands nut, nuts, and nut allergy to block both peanut and tree_nut", () => {
+    for (const term of ["nut", "nuts", "nut allergy"]) {
+      expect(normalizeAllergens([term])).toEqual(["peanut", "tree_nut"]);
+      expect(
+        checkAllergenSafety([term], { allergens: ["peanut"], name: "Peanut Chutney" }).ok
+      ).toBe(false);
+      expect(
+        checkAllergenSafety([term], { allergens: ["tree_nut"], name: "Almond Kheer" }).ok
+      ).toBe(false);
+    }
+  });
+
+  it("maps dairy products to dairy and rejects unsupported allergens in strict mode", () => {
+    expect(normalizeAllergens(["dairy products"])).toEqual(["dairy"]);
+    expect(
+      checkAllergenSafety(["dairy products"], { allergens: ["dairy"], name: "Paneer Tikka" }).ok
+    ).toBe(false);
+    expect(() => normalizeAllergens(["pineapple"], { strict: true } as never)).toThrow();
+  });
+
+  it("rejects unsupported cities instead of defaulting to Bengaluru", () => {
+    expect(normalizeCity("Mumbai").name).toBe("Mumbai");
+    expect(normalizeCity("Bangalore").name).toBe("Bengaluru");
+    expect(() => normalizeCity("Kolkata")).toThrow();
   });
 });
 

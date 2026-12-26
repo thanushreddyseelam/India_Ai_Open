@@ -68,6 +68,16 @@ export const KNOWN_ALLERGENS = [
   "shellfish",
 ] as const;
 
+export const MULTI_ALLERGEN_ALIASES: Record<string, readonly string[]> = {
+  nut: ["peanut", "tree_nut"],
+  nuts: ["peanut", "tree_nut"],
+  "nut allergy": ["peanut", "tree_nut"],
+  "nut allergies": ["peanut", "tree_nut"],
+  "all nuts": ["peanut", "tree_nut"],
+  "any nut": ["peanut", "tree_nut"],
+  "any nuts": ["peanut", "tree_nut"],
+};
+
 export const ALLERGEN_ALIASES: Record<string, string> = {
   peanut: "peanut",
   peanuts: "peanut",
@@ -89,10 +99,12 @@ export const ALLERGEN_ALIASES: Record<string, string> = {
   pistachio: "tree_nut",
   kaju: "tree_nut",
   badam: "tree_nut",
-  nut: "tree_nut",
-  nuts: "tree_nut",
   dairy: "dairy",
+  "dairy products": "dairy",
+  "dairy product": "dairy",
   milk: "dairy",
+  "milk products": "dairy",
+  "milk product": "dairy",
   lactose: "dairy",
   cheese: "dairy",
   paneer: "dairy",
