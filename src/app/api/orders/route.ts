@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { listOrders, placeOrder } from "@/lib/commerce";
+import { getEffectiveUserForConversation, listOrders, placeOrder } from "@/lib/commerce";
 import { formatErrorResponse } from "@/lib/errors";
 
 const PlaceOrderSchema = z.object({
@@ -9,6 +9,7 @@ const PlaceOrderSchema = z.object({
   confirmation_id: z.string().optional(),
   highValueConfirmed: z.boolean().optional(),
   high_value_confirmed: z.boolean().optional(),
+  conversationId: z.string().optional(),
 });
 
 export async function GET(req: Request) {
@@ -30,7 +31,8 @@ export async function POST(req: Request) {
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid order request" }, { status: 400 });
     }
-    const order = await placeOrder(user, {
+    const effectiveUser = await getEffectiveUserForConversation(user, parsed.data.conversationId);
+    const order = await placeOrder(effectiveUser, {
       confirmationId: parsed.data.confirmationId ?? parsed.data.confirmation_id,
       highValueConfirmed: parsed.data.highValueConfirmed ?? parsed.data.high_value_confirmed,
     });

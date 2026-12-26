@@ -3,6 +3,10 @@ import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db";
 import { requireUser } from "@/lib/auth";
+import {
+  getEffectiveUserForConversation,
+  mergeConversationRestrictionsFromMessage,
+} from "@/lib/commerce";
 import { formatErrorResponse, TwiggyError } from "@/lib/errors";
 import { runGenieAgent } from "@/lib/genie-agent";
 
@@ -64,13 +68,20 @@ export async function POST(req: Request) {
       metadata: (r.metadata ?? {}) as Record<string, unknown>,
     }));
 
-    // Persist user message immediately
+    // Persist user message and any chat-stated safety restrictions immediately
     await db.insert(schema.messages).values({
       id: `msg_${crypto.randomUUID()}`,
       conversationId,
       role: "user",
       content: parsed.data.message.trim(),
     });
+
+    const restrictions = await mergeConversationRestrictionsFromMessage(
+      user.id,
+      conversationId,
+      parsed.data.message
+    );
+    const effectiveUser = await getEffectiveUserForConversation(user, conversationId);
 
     const encoder = new TextEncoder();
     const convIdFinal = conversationId;
@@ -81,10 +92,10 @@ export async function POST(req: Request) {
           controller.enqueue(encoder.encode(JSON.stringify({ type, ...data }) + "\n"));
         };
 
-        emit("meta", { conversationId: convIdFinal });
+        emit("meta", { conversationId: convIdFinal, restrictions });
 
         try {
-          const result = await runGenieAgent(user, history, parsed.data.message.trim(), {
+          const result = await runGenieAgent(effectiveUser, history, parsed.data.message.trim(), {
             onDelta: (text) => emit("delta", { text }),
             onToolStart: (entry) => emit("tool_start", { tool: entry }),
             onToolResult: (entry) => emit("tool_result", { tool: entry }),

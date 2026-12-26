@@ -1,4 +1,6 @@
+import type { Diet } from "@/lib/constants";
 import {
+  pgTable,
   pgTable,
   text,
   integer,
@@ -203,6 +205,10 @@ export const conversations = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     title: text("title").notNull().default("New order chat"),
+    restrictions: jsonb("restrictions")
+      .$type<{ diet?: Diet; allergens: string[] }>()
+      .notNull()
+      .default({ allergens: [] }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

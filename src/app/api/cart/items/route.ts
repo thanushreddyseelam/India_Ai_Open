@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { addToCart } from "@/lib/commerce";
+import { addToCart, getEffectiveUserForConversation } from "@/lib/commerce";
 import { formatErrorResponse } from "@/lib/errors";
 
 const AddItemSchema = z.object({
@@ -9,6 +9,7 @@ const AddItemSchema = z.object({
   dish_id: z.string().min(1).optional(),
   quantity: z.number().int().min(1).max(50).optional().default(1),
   replaceRestaurant: z.boolean().optional().default(false),
+  conversationId: z.string().optional(),
 });
 
 export async function POST(req: Request) {
@@ -26,7 +27,8 @@ export async function POST(req: Request) {
     if (!dishId) {
       return NextResponse.json({ error: "dishId is required." }, { status: 400 });
     }
-    const cart = await addToCart(user, dishId, parsed.data.quantity, "you", {
+    const effectiveUser = await getEffectiveUserForConversation(user, parsed.data.conversationId);
+    const cart = await addToCart(effectiveUser, dishId, parsed.data.quantity, "you", {
       replaceRestaurant: parsed.data.replaceRestaurant,
     });
     return NextResponse.json(cart);

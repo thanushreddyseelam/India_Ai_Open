@@ -19,9 +19,11 @@ import { useApp } from "./AppProvider";
 import { VegDot } from "./FoodBadges";
 
 export function LiveCartPanel({
+  conversationId,
   onPreviewGenerated,
   onAskGenie,
 }: {
+  conversationId?: string | null;
   onPreviewGenerated?: (preview: Record<string, unknown>) => void;
   onAskGenie?: (text: string) => void;
 }) {
@@ -62,7 +64,11 @@ export function LiveCartPanel({
     setPreviewBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/orders/preview", { method: "POST" });
+      const res = await fetch("/api/orders/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(conversationId ? { conversationId } : {}),
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Preview failed");
       await refreshCart();

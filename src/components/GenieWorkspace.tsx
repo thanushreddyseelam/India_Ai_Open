@@ -1096,6 +1096,7 @@ export function GenieWorkspace() {
       {/* RIGHT: Live Cart Panel */}
       <aside className={`${mobileTab === "cart" ? "block" : "hidden"} lg:block lg:col-span-3 min-w-0`}>
         <LiveCartPanel
+          conversationId={conversationId}
           onAskGenie={(t) => {
             setMobileTab("chat");
             void sendMessage(t);

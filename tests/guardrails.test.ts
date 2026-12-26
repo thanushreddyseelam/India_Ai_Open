@@ -8,6 +8,7 @@ import {
   computeCartTotals,
   computeDeliveryEta,
   computeSimulatedOrderStatus,
+  extractChatRestrictions,
   isExplicitConfirmation,
   normalizeAllergens,
   normalizeCity,
@@ -193,5 +194,30 @@ describe("Turn-level confirmation matcher (English + Hinglish)", () => {
     expect(isExplicitConfirmation("make it two")).toBe(false);
     expect(isExplicitConfirmation("nahi cancel")).toBe(false);
     expect(isExplicitConfirmation("confirm?")).toBe(false);
+  });
+});
+
+describe("Chat restriction extraction (Bug 5)", () => {
+  it("extracts allergens and diet restrictions from natural chat messages", () => {
+    expect(extractChatRestrictions("no peanuts")).toEqual({ allergens: ["peanut"] });
+    expect(
+      extractChatRestrictions("order something spicy under 300, no peanuts, I am vegetarian")
+    ).toEqual({ allergens: ["peanut"], diet: "veg" });
+    expect(extractChatRestrictions("no nuts or dairy products please")).toEqual({
+      allergens: ["peanut", "tree_nut", "dairy"],
+    });
+    expect(extractChatRestrictions("I am allergic to shellfish")).toEqual({
+      allergens: ["shellfish"],
+    });
+    expect(extractChatRestrictions("jain only, gluten free")).toEqual({
+      allergens: ["gluten"],
+      diet: "jain",
+    });
+    expect(extractChatRestrictions("eggless please")).toEqual({
+      allergens: ["egg"],
+    });
+    expect(extractChatRestrictions("no, cancel the order")).toEqual({
+      allergens: [],
+    });
   });
 });

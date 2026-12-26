@@ -1,14 +1,25 @@
 import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { getDb, schema } from "@/db";
 import { createEvalUser, type SafeUser } from "@/lib/auth";
-import { addToCart, placeOrder, previewOrder } from "@/lib/commerce";
+import {
+  addToCart,
+  getEffectiveUserForConversation,
+  mergeConversationRestrictionsFromMessage,
+  placeOrder,
+  previewOrder,
+} from "@/lib/commerce";
 import { CONFIRMATION_TTL_MS } from "@/lib/constants";
 import { computeCartSnapshotHash } from "@/lib/guardrails";
 import { POST as evalTokenPost } from "@/app/api/eval/token/route";
 import { POST as signupPost } from "@/app/api/auth/signup/route";
 import { PATCH as profilePatch } from "@/app/api/profile/route";
 import { GET as restaurantsGet } from "@/app/api/restaurants/route";
+import { POST as cartItemsPost } from "@/app/api/cart/items/route";
+import { POST as previewPost } from "@/app/api/orders/preview/route";
+import { POST as ordersPost } from "@/app/api/orders/route";
 
 let testUser: SafeUser;
 
@@ -165,5 +176,97 @@ describe("Phase 1 — Allergen & City 400 validation on API routes", () => {
       new Request("http://localhost/api/restaurants?exclude_allergens=pineapple")
     );
     expect(restBadAllergen.status).toBe(400);
+  });
+});
+
+describe("Phase 1 — Chat restriction persistence & enforcement (Bug 5)", () => {
+  it("saves 'no peanuts' server-side for the conversation and enforces it at add, preview, and place", async () => {
+    const restaurants = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "data", "restaurants.json"), "utf8")
+    ) as { id: string; is_open: boolean }[];
+    const dishes = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "data", "dishes.json"), "utf8")
+    ) as { id: string; restaurant_id: string; veg_type: string; allergens: string[] }[];
+    const openIds = new Set(restaurants.filter((r) => r.is_open).map((r) => r.id));
+    const peanutDish = dishes.find(
+      (d) => openIds.has(d.restaurant_id) && d.allergens.includes("peanut")
+    )!;
+    expect(peanutDish).toBeDefined();
+
+    const { user: cleanUser, token } = await createEvalUser({
+      diet: "nonveg",
+      allergens: [],
+      city: "Bengaluru",
+      budget: 2000,
+    });
+
+    // Add peanut dish BEFORE restriction is mentioned, and generate a preview
+    await addToCart(cleanUser, peanutDish.id, 1, "you", { replaceRestaurant: true });
+    const prePreview = await previewOrder(cleanUser);
+
+    // Now user says "no peanuts" in a conversation
+    const db = await getDb();
+    const convId = `cnv_${crypto.randomUUID()}`;
+    await db.insert(schema.conversations).values({
+      id: convId,
+      userId: cleanUser.id,
+      title: "No peanuts chat",
+    });
+    await mergeConversationRestrictionsFromMessage(cleanUser.id, convId, "please make sure no peanuts");
+
+    const effective = await getEffectiveUserForConversation(cleanUser, convId);
+    expect(effective.allergens).toContain("peanut");
+
+    // 1) Enforced at ADD (both service & REST with conversationId)
+    await expect(
+      addToCart(effective, peanutDish.id, 1, "you", { replaceRestaurant: true })
+    ).rejects.toMatchObject({ code: "ALLERGEN_VIOLATION" });
+
+    const addRestRes = await cartItemsPost(
+      new Request("http://localhost/api/cart/items", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ dishId: peanutDish.id, quantity: 1, conversationId: convId }),
+      })
+    );
+    expect(addRestRes.status).toBe(422);
+
+    // 2) Enforced at PREVIEW for the existing peanut dish in cart
+    await expect(previewOrder(effective)).rejects.toMatchObject({ code: "ALLERGEN_VIOLATION" });
+
+    const prevRestRes = await previewPost(
+      new Request("http://localhost/api/orders/preview", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ conversationId: convId }),
+      })
+    );
+    expect(prevRestRes.status).toBe(422);
+
+    // 3) Enforced at PLACE even with pre-existing confirmation ID
+    await expect(
+      placeOrder(effective, { confirmationId: prePreview.confirmation_id })
+    ).rejects.toMatchObject({ code: "ALLERGEN_VIOLATION" });
+
+    const placeRestRes = await ordersPost(
+      new Request("http://localhost/api/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          confirmation_id: prePreview.confirmation_id,
+          conversationId: convId,
+        }),
+      })
+    );
+    expect(placeRestRes.status).toBe(422);
   });
 });

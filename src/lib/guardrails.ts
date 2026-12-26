@@ -402,6 +402,91 @@ export function isExplicitConfirmation(userMessage: string): boolean {
   return patterns.some((p) => p.test(text));
 }
 
+const DIET_STRICTNESS: Record<Diet, number> = {
+  nonveg: 0,
+  eggetarian: 1,
+  veg: 2,
+  jain: 3,
+};
+
+export function stricterDiet(base: Diet, extra?: Diet | null): Diet {
+  if (!extra) return base;
+  return DIET_STRICTNESS[extra] > DIET_STRICTNESS[base] ? extra : base;
+}
+
+/**
+ * Extracts explicit allergen and diet restrictions stated in chat messages
+ * so they can be persisted per conversation and enforced in code.
+ */
+export function extractChatRestrictions(userMessage: string): {
+  allergens: string[];
+  diet?: Diet;
+} {
+  const text = userMessage.trim().toLowerCase();
+  if (!text) return { allergens: [] };
+
+  const foundAllergens = new Set<string>();
+
+  const addCandidate = (phrase: string) => {
+    const cleaned = phrase
+      .replace(/^(?:any|the|some|all|of|strictly)\s+/i, "")
+      .trim();
+    if (!cleaned) return;
+    const expanded = expandAllergen(cleaned);
+    if (expanded) {
+      for (const a of expanded) foundAllergens.add(a);
+    }
+  };
+
+  // 1. Negative / avoidance phrases: "no peanuts", "without dairy products", "allergic to shellfish"
+  const negRegex =
+    /\b(?:no|without|avoid|exclude|skip|bina|allergic\s+to|allergy\s+to|intolerant\s+to|can'?t\s+(?:eat|have)|cannot\s+(?:eat|have)|don'?t\s+(?:eat|have|want|add)|do\s+not\s+(?:eat|have|want|add))\s+([a-z][a-z\s-]{1,45}?)(?=\s*(?:[,.;!?]|$|\b(?:please|thanks|thank\s+you|under|below|within|arriving|for|in|i\s+am|i'm|but)\b))/gi;
+  let match: RegExpExecArray | null;
+  while ((match = negRegex.exec(text)) !== null) {
+    const segment = match[1] ?? "";
+    for (const part of segment.split(/\s+(?:and|or)\s+/i)) {
+      addCandidate(part);
+    }
+  }
+
+  // 2. "<allergen> allergy / allergies / intolerance"
+  const allergySuffixRegex =
+    /\b([a-z]+(?:[\s-][a-z]+)?)\s+(?:allergy|allergies|intolerance)\b/gi;
+  while ((match = allergySuffixRegex.exec(text)) !== null) {
+    addCandidate(match[1] ?? "");
+  }
+
+  // 3. "<allergen>-free" or "<allergen> free"
+  const freeRegex = /\b([a-z]+(?:[\s-][a-z]+)?)[-\s]+free\b/gi;
+  while ((match = freeRegex.exec(text)) !== null) {
+    addCandidate(match[1] ?? "");
+  }
+
+  // 4. "eggless"
+  if (/\beggless\b/i.test(text)) {
+    foundAllergens.add("egg");
+  }
+
+  // 5. Explicit diet declarations
+  let diet: Diet | undefined;
+  if (/\b(?:i\s+am|i'?m|pure|strictly)\s+jain\b|\bjain\s+only\b/i.test(text)) {
+    diet = "jain";
+  } else if (
+    /\b(?:i\s+am|i'?m|pure|strictly)\s+(?:veg|vegetarian)\b|\b(?:veg|vegetarian)\s+only\b/i.test(
+      text
+    )
+  ) {
+    diet = "veg";
+  } else if (/\b(?:i\s+am|i'?m|strictly)\s+eggetarian\b|\beggetarian\s+only\b/i.test(text)) {
+    diet = "eggetarian";
+  }
+
+  return {
+    allergens: [...foundAllergens],
+    ...(diet ? { diet } : {}),
+  };
+}
+
 export function getTimeOfDayContext(date: Date = new Date()): {
   slot: "breakfast" | "lunch" | "snacks" | "dinner" | "late_night";
   label: string;

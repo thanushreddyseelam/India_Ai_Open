@@ -17,9 +17,11 @@ import {
   computeCartTotals,
   computeDeliveryEta,
   computeSimulatedOrderStatus,
+  extractChatRestrictions,
   normalizeAllergens,
   normalizeCity,
   sanitizeUntrustedText,
+  stricterDiet,
   type SanitizedDescription,
 } from "./guardrails";
 import type { SafeUser } from "./auth";
@@ -1269,6 +1271,104 @@ export async function advanceOrderStatus(user: SafeUser, orderId: string) {
     .where(and(eq(schema.orders.id, order.id), eq(schema.orders.userId, user.id)));
 
   return trackOrder(user, order.id);
+}
+
+export interface ConversationRestrictions {
+  diet?: Diet;
+  allergens: string[];
+}
+
+export function applyConversationRestrictions(
+  user: SafeUser,
+  restrictions?: ConversationRestrictions | null
+): SafeUser {
+  if (!restrictions) return user;
+  const mergedAllergens = normalizeAllergens([
+    ...user.allergens,
+    ...(restrictions.allergens ?? []),
+  ]);
+  const mergedDiet = stricterDiet(user.diet, restrictions.diet);
+  return {
+    ...user,
+    diet: mergedDiet,
+    allergens: mergedAllergens,
+  };
+}
+
+export async function mergeConversationRestrictionsFromMessage(
+  userId: string,
+  conversationId: string,
+  message: string
+): Promise<ConversationRestrictions> {
+  const db = await getDb();
+  const [conv] = await db
+    .select()
+    .from(schema.conversations)
+    .where(
+      and(
+        eq(schema.conversations.id, conversationId),
+        eq(schema.conversations.userId, userId)
+      )
+    )
+    .limit(1);
+
+  if (!conv) {
+    throw new TwiggyError("CONVERSATION_NOT_FOUND", "Conversation not found.", 404);
+  }
+
+  const existing: ConversationRestrictions = {
+    allergens: Array.isArray(conv.restrictions?.allergens) ? conv.restrictions.allergens : [],
+    ...(conv.restrictions?.diet ? { diet: conv.restrictions.diet } : {}),
+  };
+
+  const extracted = extractChatRestrictions(message);
+  const mergedAllergens = normalizeAllergens([...existing.allergens, ...extracted.allergens]);
+  const mergedDiet =
+    extracted.diet && existing.diet
+      ? stricterDiet(existing.diet, extracted.diet)
+      : extracted.diet ?? existing.diet;
+
+  const next: ConversationRestrictions = {
+    allergens: mergedAllergens,
+    ...(mergedDiet ? { diet: mergedDiet } : {}),
+  };
+
+  if (
+    mergedAllergens.length !== existing.allergens.length ||
+    mergedDiet !== existing.diet
+  ) {
+    await db
+      .update(schema.conversations)
+      .set({ restrictions: next, updatedAt: new Date() })
+      .where(
+        and(
+          eq(schema.conversations.id, conversationId),
+          eq(schema.conversations.userId, userId)
+        )
+      );
+  }
+
+  return next;
+}
+
+export async function getEffectiveUserForConversation(
+  user: SafeUser,
+  conversationId?: string | null
+): Promise<SafeUser> {
+  if (!conversationId?.trim()) return user;
+  const db = await getDb();
+  const [conv] = await db
+    .select()
+    .from(schema.conversations)
+    .where(
+      and(
+        eq(schema.conversations.id, conversationId.trim()),
+        eq(schema.conversations.userId, user.id)
+      )
+    )
+    .limit(1);
+  if (!conv) return user;
+  return applyConversationRestrictions(user, conv.restrictions);
 }
 
 /**

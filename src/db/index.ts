@@ -143,9 +143,11 @@ const SCHEMA_DDL = [
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title TEXT NOT NULL DEFAULT 'New order chat',
+    restrictions JSONB NOT NULL DEFAULT '{"allergens":[]}'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );`,
+  `ALTER TABLE conversations ADD COLUMN IF NOT EXISTS restrictions JSONB NOT NULL DEFAULT '{"allergens":[]}'::jsonb;`,
   `CREATE INDEX IF NOT EXISTS idx_conversations_user_id ON conversations(user_id);`,
   `CREATE TABLE IF NOT EXISTS messages (
     id TEXT PRIMARY KEY,
