@@ -336,10 +336,10 @@ export default function RestaurantsPage() {
                 <motion.span
                   layoutId="cuisine-active-pill"
                   transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                  className="absolute inset-0 rounded-full bg-gradient-to-r from-[#FF8A00] to-[#FF5C8A] shadow-[var(--shadow-glow)] -z-10"
+                  className="absolute inset-0 rounded-full bg-gradient-to-r from-[#FF8A00] to-[#FF5C8A] shadow-[var(--shadow-glow)] z-0"
                 />
               )}
-              {c === "All" ? "All Cuisines" : c}
+              <span className="relative z-10">{c === "All" ? "All Cuisines" : c}</span>
             </button>
           );
         })}

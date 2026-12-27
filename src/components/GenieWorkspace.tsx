@@ -662,7 +662,7 @@ export function GenieWorkspace() {
           <div className="lg:col-span-7 space-y-6 animate-fade-up">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--violet-soft)] border border-[var(--border)] text-[var(--violet-text)] text-xs font-bold">
               <Zap className="w-3.5 h-3.5 text-[var(--accent-text)]" />
-              Midnight Food Bazaar · AI Ordering Over MCP
+              Midnight Food Bazaar · Safe AI Food Ordering
             </div>
             <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[var(--ink)] leading-[1.06]">
               Order food from{" "}

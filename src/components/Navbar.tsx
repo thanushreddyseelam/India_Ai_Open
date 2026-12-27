@@ -159,7 +159,7 @@ export function Navbar() {
       {/* Mobile Bottom Navigation Dock (< 640px) with sliding active bar */}
       <nav
         aria-label="Mobile navigation"
-        className="sm:hidden fixed bottom-0 left-0 right-0 z-40 glass-header border-t border-b-0 border-[var(--border)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-elevated)]/95 backdrop-blur-lg border-t border-[var(--border)] px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       >
         <div className="grid grid-cols-4 gap-1">
           {navItems.map(({ href, label, shortLabel, icon: Icon }) => {

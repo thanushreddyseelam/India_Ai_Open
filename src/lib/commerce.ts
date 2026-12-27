@@ -879,7 +879,10 @@ export async function previewOrder(user: SafeUser) {
         id: "diet",
         label: "Diet Verified",
         status: "passed" as const,
-        detail: `All ${cart.items.length} dish${cart.items.length > 1 ? "es" : ""} match ${user.diet}`,
+        detail:
+          cart.items.length === 1
+            ? `1 dish matches ${user.diet}`
+            : `All ${cart.items.length} dishes match ${user.diet}`,
         checkedAt,
       },
       {
