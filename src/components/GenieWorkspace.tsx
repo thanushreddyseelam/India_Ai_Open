@@ -345,13 +345,17 @@ export function GenieWorkspace() {
   const [recentConvs, setRecentConvs] = useState<{ id: string; title: string }[]>([]);
   const [showHistory, setShowHistory] = useState(false);
   const [mobileSheet, setMobileSheet] = useState<"none" | "cart" | "quick">("none");
+  const messagesScrollRef = useRef<HTMLDivElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<{ stop: () => void; abort?: () => void } | null>(null);
   const voiceBaseRef = useRef<string>("");
 
   useEffect(() => {
     if (messages.length > 0 || sending) {
-      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+      const el = messagesScrollRef.current;
+      if (el) {
+        el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+      }
     }
   }, [messages, sending]);
 
@@ -976,7 +980,7 @@ export function GenieWorkspace() {
       </aside>
 
       {/* CENTER: Streaming Genie Chat */}
-      <section className="flex md:col-span-7 lg:col-span-6 glass-card rounded-[var(--radius-lg)] flex-col h-[calc(100dvh-204px)] sm:h-[calc(100dvh-160px)] md:h-[calc(100vh-148px)] lg:h-[calc(100vh-100px)] overflow-hidden min-w-0 animate-fade-up">
+      <section className="flex md:col-span-7 lg:col-span-6 glass-card rounded-[var(--radius-lg)] flex-col h-[calc(100dvh-226px)] sm:h-[calc(100dvh-164px)] md:h-[calc(100vh-148px)] lg:h-[calc(100vh-100px)] w-full max-w-2xl md:max-w-none mx-auto overflow-hidden min-w-0 animate-fade-up">
         <div className="px-3.5 sm:px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--surface-muted)]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF8A00] via-[#FF2E93] to-[#7C3AED] flex items-center justify-center shrink-0 shadow-[var(--shadow-glow)]">
@@ -1050,7 +1054,8 @@ export function GenieWorkspace() {
         </div>
 
         <div
-          className={`flex-1 px-3.5 sm:px-4 py-4 space-y-4 ${
+          ref={messagesScrollRef}
+          className={`flex-1 px-3.5 sm:px-4 py-4 space-y-4 overscroll-contain ${
             messages.length > 0 ? "overflow-y-auto" : "overflow-hidden"
           }`}
         >
