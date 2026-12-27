@@ -413,4 +413,23 @@ describe("Phase 4 — Genie Safety Passport server checks", () => {
       "action_required"
     );
   });
+
+  it("rejects expired confirmation IDs with CONFIRMATION_EXPIRED", async () => {
+    const { user } = await createEvalUser({
+      diet: "veg",
+      allergens: [],
+      city: "Bengaluru",
+      budget: 600,
+    });
+    await addToCart(user, "D0001", 1, "you", { replaceRestaurant: true });
+    const prev = await previewOrder(user);
+    const db = await getDb();
+    await db
+      .update(schema.orderConfirmations)
+      .set({ expiresAt: new Date(Date.now() - 10_000) })
+      .where(eq(schema.orderConfirmations.id, prev.confirmation_id));
+    await expect(
+      placeOrder(user, { confirmationId: prev.confirmation_id })
+    ).rejects.toMatchObject({ code: "CONFIRMATION_EXPIRED" });
+  });
 });

@@ -237,7 +237,14 @@ async function run() {
     const tracked = parseToolText(await vegClient.callTool({ name: "track_order", arguments: { order_id: orderId } }));
     assert(!tracked.isError && tracked.json?.status === "PLACED", `Unexpected track result: ${tracked.text}`);
 
-    // Cross-user isolation: Jain user cannot view veg user's order!
+    // Cross-user isolation: Jain user cannot view veg user's order or use veg user's confirmation_id!
+    const crossUserConf = parseToolText(
+      await jainClient.callTool({ name: "place_order", arguments: { confirmation_id: cid } })
+    );
+    assert(
+      crossUserConf.isError && crossUserConf.text.includes("INVALID_CONFIRMATION_ID"),
+      `Cross-user confirmation_id must fail with INVALID_CONFIRMATION_ID, got: ${crossUserConf.text}`
+    );
     const crossUser = parseToolText(await jainClient.callTool({ name: "track_order", arguments: { order_id: orderId } }));
     assert(crossUser.isError && crossUser.text.includes("ORDER_NOT_FOUND"), "Cross-user IDOR must fail!");
 
