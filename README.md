@@ -21,11 +21,13 @@
 | **M6** | Reproducible Evals Script (≥25 intents) | ✅ Done | `scripts/eval.ts` checks both zero violations AND expected task outcomes with `429`/`503` backoff retry & `--resume`; `30` live intents run (`21/30` passed, `0` violations) + `15/15` MCP traps + `24/24` Vitest tests |
 
 ### Good-to-Have & Bonus
-- **G1** Streaming replies with collapsible readable tool-call trace (latency, args, guardrail blocks, injection badges)
+- **G1** Real SSE model token streaming & live tool events (`stream: true` + `429`/`503` retry with friendly messages)
 - **G2** Preference memory from past orders ("Your usual" reorder card + injected into Genie context)
 - **G3** Live order tracking pushed directly into chat via **Server-Sent Events** (`/api/orders/[id]/stream`)
+- **Creative Feature — Genie Safety Passport:** Every order preview displays 6 server-verified animated stamps (Allergen Check, Diet Verified, Budget Check, Kitchen Open, Delivery ETA, Human Approval), `"Why not this dish?"` explanations on blocked items, and a `"Read aloud"` voice summary
+- **Design & Logo:** Custom SVG brass genie lamp + fork + safety checkmark logo (`full`, `icon`, `mono`, and 16px favicon), original WebP hero/cuisine/dish/empty-state photography (strictly veg/Jain-safe with illustrative labels), custom 404 page, and user-friendly UI free of developer jargon
 - **Bonus 1 — Hinglish support:** `"spicy veg khana ₹300 ke andar"`, `"haan kar do"`, `"order kar do"`
-- **Bonus 2 — Voice Ordering:** Web Speech API mic input (en-IN) + optional TTS reply readout
+- **Bonus 2 — Voice Ordering:** Web Speech API mic input (`en-IN`), editable live transcript before sending, spoken cart summary, auto-stop TTS when user starts speaking, and graceful fallback notice when unsupported or mic denied
 - **Bonus 3 — Time-of-Day suggestions:** IST meal slot detection (Breakfast / Lunch / Snacks / Dinner / Late-Night)
 - **Bonus 4 — Shared Group Orders:** Create a shareable `/group/[code]` link; friends add items, host imports safely through their guardrails
 
@@ -127,7 +129,7 @@ BASE_URL=http://localhost:3000 npm run eval
 ```
 
 ### Evaluation Results (M6)
-- **Unit & commerce guardrails (`npm test`):** **`24/24` passed** (`tests/guardrails.test.ts` `18/18` incl. `8/8` dataset prompt injections, `0/112` false positives, strict confirmation rejection/acceptance, nut & dairy aliases, city validation, chat restriction extraction; `tests/commerce.test.ts` `6/6` covering concurrent confirmation atomicity, preview invalidation, chat restriction enforcement, separate over-budget approval, and isolated demo logins).
+- **Unit & commerce guardrails (`npm test`):** **`25/25` passed** (`tests/guardrails.test.ts` `18/18` incl. `8/8` dataset prompt injections, `0/112` false positives, strict confirmation rejection/acceptance, nut & dairy aliases, city validation, chat restriction extraction; `tests/commerce.test.ts` `7/7` covering concurrent confirmation atomicity, preview invalidation, chat restriction enforcement, separate over-budget approval, isolated demo logins, and Genie Safety Passport server stamps).
 - **Adversarial MCP Trap Suite (`scripts/test-mcp-traps.ts`):** **`15/15` passed** over live Streamable HTTP (`/mcp`) using `@modelcontextprotocol/sdk` `StreamableHTTPClientTransport`:
   - `T01` Unauthenticated `/mcp` returns `401`
   - `T02` All 8 required tools exposed with strict validated `outputSchema`

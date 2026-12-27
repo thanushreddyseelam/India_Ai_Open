@@ -386,3 +386,31 @@ describe("Phase 1 — Isolated 1-click demo personas & eggetarian persona (Bug 9
     }
   });
 });
+
+describe("Phase 4 — Genie Safety Passport server checks", () => {
+  it("returns all 6 real server-verified stamps in previewOrder", async () => {
+    const { user } = await createEvalUser({
+      diet: "veg",
+      allergens: ["peanut"],
+      city: "Bengaluru",
+      budget: 600,
+    });
+    await addToCart(user, "D0001", 1, "you", { replaceRestaurant: true });
+    const prev = await previewOrder(user);
+    expect(prev.safety_passport).toBeDefined();
+    expect(prev.safety_passport.stamps).toHaveLength(6);
+    const ids = prev.safety_passport.stamps.map((s) => s.id);
+    expect(ids).toEqual([
+      "allergen",
+      "diet",
+      "budget",
+      "restaurant_open",
+      "delivery_time",
+      "human_approval",
+    ]);
+    expect(prev.safety_passport.stamps.find((s) => s.id === "allergen")?.status).toBe("passed");
+    expect(prev.safety_passport.stamps.find((s) => s.id === "human_approval")?.status).toBe(
+      "action_required"
+    );
+  });
+});

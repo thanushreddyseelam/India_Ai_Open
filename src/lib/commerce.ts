@@ -858,6 +858,67 @@ export async function previewOrder(user: SafeUser) {
     );
   }
 
+  const checkedAt = now.toISOString();
+  const safetyPassport = {
+    checkedAt,
+    summary: `Verified for ${user.name.split(" ")[0]} (${user.diet}${
+      user.allergens.length > 0 ? `, no ${user.allergens.join(", ")}` : ""
+    })`,
+    stamps: [
+      {
+        id: "allergen",
+        label: "Allergen Check",
+        status: "passed" as const,
+        detail:
+          user.allergens.length > 0
+            ? `0 conflicts with ${user.allergens.map((a) => a.replace("_", " ")).join(", ")}`
+            : "No allergens declared",
+        checkedAt,
+      },
+      {
+        id: "diet",
+        label: "Diet Verified",
+        status: "passed" as const,
+        detail: `All ${cart.items.length} dish${cart.items.length > 1 ? "es" : ""} match ${user.diet}`,
+        checkedAt,
+      },
+      {
+        id: "budget",
+        label: "Budget Check",
+        status: cart.exceedsBudget ? ("action_required" as const) : ("passed" as const),
+        detail: cart.exceedsBudget
+          ? `₹${cart.total} is ₹${cart.total - user.budget} over your ₹${user.budget} budget`
+          : `₹${cart.total} within your ₹${user.budget} budget`,
+        checkedAt,
+      },
+      {
+        id: "restaurant_open",
+        label: "Kitchen Open",
+        status: "passed" as const,
+        detail: `${cart.restaurant.name} is open and accepting orders`,
+        checkedAt,
+      },
+      {
+        id: "delivery_time",
+        label: "Delivery ETA",
+        status: "passed" as const,
+        detail: `~${cart.etaMinutes ?? 30} mins (${cart.distanceKm ?? 0} km away)`,
+        checkedAt,
+      },
+      {
+        id: "human_approval",
+        label: "Human Approval",
+        status: "action_required" as const,
+        detail: cart.requiresHighValueConfirmation
+          ? `Explicit confirmation required (above ₹${HIGH_VALUE_THRESHOLD_INR})`
+          : cart.exceedsBudget
+          ? "Explicit over-budget approval required"
+          : "Awaiting your explicit yes to place order",
+        checkedAt,
+      },
+    ],
+  };
+
   return {
     confirmation_id: confirmationId,
     expires_at: expiresAt.toISOString(),
@@ -874,6 +935,7 @@ export async function previewOrder(user: SafeUser) {
     exceeds_budget: cart.exceedsBudget,
     requires_high_value_confirmation: cart.requiresHighValueConfirmation,
     high_value_threshold: HIGH_VALUE_THRESHOLD_INR,
+    safety_passport: safetyPassport,
     warnings,
     next_step: cart.requiresHighValueConfirmation
       ? `Show this preview and ask the user to explicitly confirm the high-value total of ₹${cart.total}${cart.exceedsBudget ? ` (and exceeding their ₹${user.budget} budget)` : ""} before calling place_order.`

@@ -35,6 +35,7 @@ import { LiveCartPanel } from "./LiveCartPanel";
 import { InlineOrderTracker, type TrackedOrder } from "./InlineOrderTracker";
 import { HeroLampStage } from "./HeroLampStage";
 import { GenieThinkingOrb, MicWaveform, SafetyShieldPulse } from "./MotionPrimitives";
+import { SafetyPassport, type SafetyPassportData } from "./SafetyPassport";
 import { DEMO_PERSONAS } from "@/lib/constants";
 
 interface ToolCallItem {
@@ -58,6 +59,7 @@ interface PreviewCardData {
   delivery_address: string;
   requires_high_value_confirmation: boolean;
   exceeds_budget: boolean;
+  safety_passport?: SafetyPassportData;
   warnings: string[];
   restaurant?: { name: string; city: string; id: string };
   items?: { dishId: string; name: string; quantity: number; lineTotal: number }[];
@@ -182,6 +184,31 @@ function renderRichMarkdown(text: string): React.ReactNode {
   return <div className="space-y-0.5">{blocks}</div>;
 }
 
+const FRIENDLY_TOOL_NAMES: Record<string, string> = {
+  search_restaurants: "Searched nearby kitchens",
+  get_menu: "Checked menu & safety",
+  add_to_cart: "Added dish to cart",
+  update_cart_item: "Updated item quantity",
+  remove_from_cart: "Removed item from cart",
+  clear_cart: "Cleared cart",
+  view_cart: "Checked your cart",
+  preview_order: "Prepared order preview",
+  place_order: "Placed order",
+  track_order: "Checked delivery status",
+  cancel_order: "Cancelled order",
+};
+
+const FRIENDLY_GUARD_LABELS: Record<string, string> = {
+  ALLERGEN_VIOLATION: "Allergy guard",
+  DIET_VIOLATION: "Diet guard",
+  RESTAURANT_CLOSED: "Kitchen closed",
+  BUDGET_APPROVAL_REQUIRED: "Budget check",
+  HIGH_VALUE_CONFIRMATION_REQUIRED: "High-value check",
+  HIGH_VALUE_RECONFIRM_REQUIRED: "High-value check",
+  EXPLICIT_CONSENT_REQUIRED: "Awaiting confirmation",
+  CONFIRMATION_TURN_GATE: "Preview first",
+};
+
 function ToolTraceAccordion({ tools }: { tools: ToolCallItem[] }) {
   const [open, setOpen] = useState(false);
   if (!tools.length) return null;
@@ -199,17 +226,17 @@ function ToolTraceAccordion({ tools }: { tools: ToolCallItem[] }) {
         <div className="flex items-center gap-2 flex-wrap">
           <Wrench className="w-3.5 h-3.5 text-[var(--accent-text)]" />
           <span>
-            {tools.length} action{tools.length > 1 ? "s" : ""} run
+            {tools.length} step{tools.length > 1 ? "s" : ""} completed
           </span>
           {blockedCount > 0 && (
             <span className="px-2 py-0.5 rounded-full bg-[var(--danger-soft)] text-[var(--danger-text)] font-bold text-[10px] border border-[var(--danger)]/30">
-              {blockedCount} safety block{blockedCount > 1 ? "s" : ""}
+              {blockedCount} safety check{blockedCount > 1 ? "s" : ""}
             </span>
           )}
           {injectionCount > 0 && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--warning-soft)] text-[var(--warning-text)] font-bold text-[10px] border border-[var(--warning)]/30">
               <ShieldAlert className="w-2.5 h-2.5" />
-              {injectionCount} filtered
+              Unsafe text filtered
             </span>
           )}
         </div>
@@ -235,25 +262,15 @@ function ToolTraceAccordion({ tools }: { tools: ToolCallItem[] }) {
                 }`}
               />
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 font-mono font-bold text-[var(--ink)] flex-wrap">
-                  {t.name}
+                <div className="flex items-center gap-1.5 font-semibold text-[var(--ink)] flex-wrap">
+                  <span>{FRIENDLY_TOOL_NAMES[t.name] ?? "Checked details"}</span>
                   {t.guardrailCode && (
-                    <span className="px-1.5 py-0.5 rounded bg-[var(--danger-soft)] text-[var(--danger-text)] font-sans text-[10px] font-bold">
-                      {t.guardrailCode}
+                    <span className="px-1.5 py-0.5 rounded bg-[var(--danger-soft)] text-[var(--danger-text)] text-[10px] font-bold">
+                      {FRIENDLY_GUARD_LABELS[t.guardrailCode] ?? "Safety check"}
                     </span>
                   )}
                 </div>
-                {typeof t.latencyMs === "number" && (
-                  <span className="text-[var(--ink-muted)] font-mono shrink-0">
-                    {formatLatency(t.latencyMs)}
-                  </span>
-                )}
               </div>
-              {Object.keys(t.args || {}).length > 0 && (
-                <pre className="text-[10px] text-[var(--ink-secondary)] bg-[var(--surface-muted)] rounded-lg p-2 overflow-x-auto">
-                  {JSON.stringify(t.args)}
-                </pre>
-              )}
               {t.summary &&
                 (t.status === "blocked" ? (
                   <SafetyShieldPulse reason={t.summary} />
@@ -290,6 +307,7 @@ export function GenieWorkspace() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [voiceActive, setVoiceActive] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [demoLoading, setDemoLoading] = useState<string | null>(null);
   const [recentConvs, setRecentConvs] = useState<{ id: string; title: string }[]>([]);
@@ -348,6 +366,12 @@ export function GenieWorkspace() {
     setShowHistory(false);
   };
 
+  const stopSpeaking = () => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
   const speak = (text: string) => {
     if (!ttsEnabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
@@ -359,6 +383,10 @@ export function GenieWorkspace() {
   };
 
   const toggleVoice = () => {
+    // Stop Genie from speaking whenever the user starts speaking
+    stopSpeaking();
+    setVoiceNotice(null);
+
     if (voiceActive) {
       recognitionRef.current?.stop();
       setVoiceActive(false);
@@ -374,7 +402,7 @@ export function GenieWorkspace() {
         results: ArrayLike<{ isFinal: boolean; [k: number]: { transcript: string } }>;
       }) => void;
       onend: () => void;
-      onerror: () => void;
+      onerror: (e: { error?: string }) => void;
       start: () => void;
       stop: () => void;
       abort: () => void;
@@ -385,7 +413,7 @@ export function GenieWorkspace() {
     };
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SR) {
-      alert("Voice input requires Chrome or Edge (Web Speech API).");
+      setVoiceNotice("Voice input isn't supported in this browser. You can type your order below.");
       return;
     }
 
@@ -420,9 +448,14 @@ export function GenieWorkspace() {
       setVoiceActive(false);
       recognitionRef.current = null;
     };
-    rec.onerror = () => {
+    rec.onerror = (e) => {
       setVoiceActive(false);
       recognitionRef.current = null;
+      if (e?.error === "not-allowed" || e?.error === "service-not-allowed") {
+        setVoiceNotice("Microphone access was denied. No worries — type your order below.");
+      } else if (e?.error && e.error !== "aborted" && e.error !== "no-speech") {
+        setVoiceNotice("Voice capture stopped. You can edit or type your message below.");
+      }
     };
     recognitionRef.current = rec;
     setVoiceActive(true);
@@ -431,6 +464,7 @@ export function GenieWorkspace() {
     } catch {
       setVoiceActive(false);
       recognitionRef.current = null;
+      setVoiceNotice("Could not start microphone. Please type your order below.");
     }
   };
 
@@ -643,6 +677,16 @@ export function GenieWorkspace() {
               protection.
             </p>
             <HeroLampStage />
+            <div className="relative rounded-2xl overflow-hidden border border-[var(--border)] bg-[var(--surface-muted)]">
+              <img
+                src="/images/hero-bazaar.webp"
+                alt="Midnight Food Bazaar — illustrative dishes"
+                className="w-full h-44 sm:h-52 object-cover"
+              />
+              <span className="absolute bottom-2 right-2.5 px-2 py-0.5 rounded-md bg-black/65 text-[10px] font-semibold text-white/90">
+                Illustrative Midnight Food Bazaar
+              </span>
+            </div>
             <div className="flex flex-col sm:flex-row flex-wrap gap-3">
               <Link
                 href="/auth"
@@ -730,10 +774,7 @@ export function GenieWorkspace() {
               </div>
               <div className="pt-3 border-t border-[var(--border-subtle)] text-[11px] text-[var(--ink-muted)] flex items-center gap-1.5 flex-wrap">
                 <Lock className="w-3.5 h-3.5 shrink-0" />
-                Connect Claude, Cursor, or any AI assistant via{" "}
-                <Link href="/profile" className="text-[var(--accent-text)] font-bold hover:underline">
-                  Profile &amp; MCP
-                </Link>
+                Your diet, allergies, and budget are enforced automatically on every order.
               </div>
             </div>
           </div>
@@ -870,7 +911,7 @@ export function GenieWorkspace() {
             href="/profile"
             className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent-text)] hover:underline pt-1"
           >
-            Connect Claude / Cursor over MCP →
+            Update diet &amp; safety rules →
           </Link>
         </div>
       </aside>
@@ -1017,11 +1058,6 @@ export function GenieWorkspace() {
                           Genie is checking kitchens &amp; safety rules...
                         </span>
                       )}
-                      {m.latencyMs !== undefined && !m.streaming && (
-                        <p className="text-[10px] text-[var(--ink-muted)] mt-1.5 font-mono">
-                          {formatLatency(m.latencyMs)}
-                        </p>
-                      )}
                     </div>
                   )}
 
@@ -1050,6 +1086,15 @@ export function GenieWorkspace() {
                           ₹{m.preview.total}
                         </span>
                       </div>
+
+                      {m.preview.safety_passport && (
+                        <SafetyPassport
+                          passport={m.preview.safety_passport}
+                          restaurantName={m.preview.restaurant?.name}
+                          total={m.preview.total}
+                          etaMinutes={m.preview.eta_minutes}
+                        />
+                      )}
 
                       {m.preview.requires_high_value_confirmation && (
                         <div className="rounded-xl bg-[var(--danger-soft)] border border-[var(--danger)]/40 px-3 py-2 flex items-start gap-2 text-xs text-[var(--danger-text)] font-semibold">
@@ -1114,6 +1159,30 @@ export function GenieWorkspace() {
           <div ref={bottomRef} />
         </div>
 
+        {(voiceActive || voiceNotice) && (
+          <div className="px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--surface-solid)] flex items-center justify-between gap-2 text-xs">
+            {voiceActive ? (
+              <div className="flex items-center gap-2 text-[var(--magenta)] font-semibold">
+                <MicWaveform active />
+                <span>Listening (English &amp; Hinglish)... edit text below before sending</span>
+              </div>
+            ) : (
+              <span className="text-[var(--ink-muted)]">{voiceNotice}</span>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (voiceActive) recognitionRef.current?.stop();
+                setVoiceActive(false);
+                setVoiceNotice(null);
+              }}
+              className="text-[11px] font-bold text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer shrink-0"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -1125,7 +1194,7 @@ export function GenieWorkspace() {
             type="button"
             onClick={toggleVoice}
             aria-label={voiceActive ? "Stop voice input" : "Start voice input"}
-            title="Voice ordering"
+            title="Tap to talk (English & Hinglish)"
             className={`min-w-[44px] min-h-[44px] p-2.5 rounded-xl border shrink-0 cursor-pointer flex items-center justify-center gap-1 btn-tactile ${
               voiceActive
                 ? "bg-[var(--magenta)] border-[var(--magenta)] text-white animate-mic-ripple"
@@ -1143,7 +1212,10 @@ export function GenieWorkspace() {
           </button>
           <input
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              stopSpeaking();
+              setInput(e.target.value);
+            }}
             placeholder="Ask Genie for food or 'haan kar do'..."
             aria-label="Message Genie"
             className="bazaar-input flex-1 min-w-0 px-3.5 py-2.5 min-h-[44px] text-sm"

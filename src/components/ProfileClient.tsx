@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ShieldCheck, KeyRound, Copy, Check, Save, Loader2, Terminal, AlertCircle } from "lucide-react";
+import { ShieldCheck, KeyRound, Copy, Check, Save, Loader2, Terminal, AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { SuccessTick } from "@/components/MotionPrimitives";
 import { CITIES, KNOWN_ALLERGENS } from "@/lib/constants";
@@ -23,6 +23,7 @@ export function ProfileClient() {
   const [mcpToken, setMcpToken] = useState<string | null>(null);
   const [genBusy, setGenBusy] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showDevMcp, setShowDevMcp] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -294,106 +295,124 @@ export function ProfileClient() {
         </button>
       </form>
 
-      {/* MCP Connection Studio */}
+      {/* Connect External AI Assistants (Collapsible Advanced Section) */}
       <div className="lg:col-span-6 min-w-0">
         <div className="glass-card border-[var(--violet)]/35 rounded-[var(--radius-xl)] p-5 sm:p-6 space-y-4 overflow-hidden">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2 min-w-0">
-              <Terminal className="w-5 h-5 text-[var(--accent-text)] shrink-0" />
-              <h2 className="font-display text-base sm:text-lg font-extrabold text-[var(--ink)] truncate">
-                MCP Connection Studio
-              </h2>
+          <button
+            type="button"
+            onClick={() => setShowDevMcp((v) => !v)}
+            aria-expanded={showDevMcp}
+            className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-[var(--violet-soft)] border border-[var(--border)] flex items-center justify-center shrink-0">
+                <Terminal className="w-4 h-4 text-[var(--violet-text)]" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-display text-base font-extrabold text-[var(--ink)] truncate">
+                  Connect External AI Assistants
+                </h2>
+                <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                  Optional setup for Claude Desktop, Cursor, or MCP Inspector
+                </p>
+              </div>
             </div>
-            <span className="px-2.5 py-1 rounded-full bg-[var(--success-soft)] text-[var(--success-text)] border border-[var(--success)]/35 text-[10px] font-bold whitespace-nowrap shrink-0">
-              Streamable HTTP
-            </span>
-          </div>
+            {showDevMcp ? (
+              <ChevronUp className="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[var(--ink-muted)] shrink-0" />
+            )}
+          </button>
 
-          <div className="space-y-1.5">
-            <p className="text-xs text-[var(--ink-muted)] font-semibold">Remote MCP Endpoint</p>
-            <div className="flex items-center gap-2 min-w-0">
-              <code className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[var(--code-bg)] border border-[var(--border)] text-[#FFAD42] text-xs font-mono truncate">
-                {mcpUrl}
-              </code>
-              <button
-                type="button"
-                onClick={() => void copy("url", mcpUrl)}
-                aria-label="Copy MCP endpoint URL"
-                className="btn-secondary min-w-[42px] min-h-[42px] px-3 py-2 flex items-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
-              >
-                {copiedKey === "url" ? (
-                  <Check className="w-4 h-4 text-[var(--success-text)]" />
-                ) : (
-                  <Copy className="w-4 h-4" />
-                )}
-                <span className="hidden sm:inline">{copiedKey === "url" ? "Copied" : "Copy"}</span>
-              </button>
-            </div>
-          </div>
+          {showDevMcp && (
+            <div className="space-y-4 pt-2 border-t border-[var(--border-subtle)]">
+              <div className="space-y-1.5">
+                <p className="text-xs text-[var(--ink-muted)] font-semibold">Remote MCP Endpoint</p>
+                <div className="flex items-center gap-2 min-w-0">
+                  <code className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[var(--code-bg)] border border-[var(--border)] text-[#FFAD42] text-xs font-mono truncate">
+                    {mcpUrl}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => void copy("url", mcpUrl)}
+                    aria-label="Copy MCP endpoint URL"
+                    className="btn-secondary min-w-[42px] min-h-[42px] px-3 py-2 flex items-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
+                  >
+                    {copiedKey === "url" ? (
+                      <Check className="w-4 h-4 text-[var(--success-text)]" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                    <span className="hidden sm:inline">{copiedKey === "url" ? "Copied" : "Copy"}</span>
+                  </button>
+                </div>
+              </div>
 
-          <div className="space-y-2">
-            <button
-              type="button"
-              disabled={genBusy}
-              onClick={() => void generateToken()}
-              className="btn-primary w-full py-2.5 min-h-[44px] text-xs flex items-center justify-center gap-2 cursor-pointer"
-            >
-              {genBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
-              Generate Personal MCP Bearer Token
-            </button>
-            {mcpToken && (
-              <div className="flex items-center gap-2">
-                <code className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[var(--code-bg)] border border-[var(--border)] text-[#B6FF3B] text-xs font-mono truncate">
-                  {mcpToken}
-                </code>
+              <div className="space-y-2">
                 <button
                   type="button"
-                  onClick={() => void copy("tok", mcpToken)}
-                  aria-label="Copy bearer token"
-                  className="btn-secondary min-w-[42px] min-h-[42px] px-3 py-2 flex items-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
+                  disabled={genBusy}
+                  onClick={() => void generateToken()}
+                  className="btn-primary w-full py-2.5 min-h-[44px] text-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {copiedKey === "tok" ? (
-                    <Check className="w-4 h-4 text-[var(--success-text)]" />
-                  ) : (
-                    <Copy className="w-4 h-4" />
-                  )}
-                  <span className="hidden sm:inline">{copiedKey === "tok" ? "Copied" : "Copy"}</span>
+                  {genBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
+                  Generate Personal Access Token
                 </button>
+                {mcpToken && (
+                  <div className="flex items-center gap-2">
+                    <code className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[var(--code-bg)] border border-[var(--border)] text-[#B6FF3B] text-xs font-mono truncate">
+                      {mcpToken}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void copy("tok", mcpToken)}
+                      aria-label="Copy bearer token"
+                      className="btn-secondary min-w-[42px] min-h-[42px] px-3 py-2 flex items-center gap-1.5 text-xs font-bold cursor-pointer shrink-0"
+                    >
+                      {copiedKey === "tok" ? (
+                        <Check className="w-4 h-4 text-[var(--success-text)]" />
+                      ) : (
+                        <Copy className="w-4 h-4" />
+                      )}
+                      <span className="hidden sm:inline">{copiedKey === "tok" ? "Copied" : "Copy"}</span>
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-[var(--ink-muted)] font-semibold">Cursor / MCP Inspector JSON</p>
-              <button
-                type="button"
-                onClick={() => void copy("cursor", cursorConfig)}
-                className="text-[11px] font-bold text-[var(--accent-text)] hover:underline cursor-pointer"
-              >
-                {copiedKey === "cursor" ? "Copied!" : "Copy JSON"}
-              </button>
-            </div>
-            <pre className="p-3 rounded-xl bg-[var(--code-bg)] border border-[var(--border)] text-[11px] font-mono text-[#E9DFFF] overflow-x-auto max-w-full">
-              {cursorConfig}
-            </pre>
-          </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-[var(--ink-muted)] font-semibold">Cursor / MCP Inspector JSON</p>
+                  <button
+                    type="button"
+                    onClick={() => void copy("cursor", cursorConfig)}
+                    className="text-[11px] font-bold text-[var(--accent-text)] hover:underline cursor-pointer"
+                  >
+                    {copiedKey === "cursor" ? "Copied!" : "Copy JSON"}
+                  </button>
+                </div>
+                <pre className="p-3 rounded-xl bg-[var(--code-bg)] border border-[var(--border)] text-[11px] font-mono text-[#E9DFFF] overflow-x-auto max-w-full">
+                  {cursorConfig}
+                </pre>
+              </div>
 
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-[var(--ink-muted)] font-semibold">Claude Desktop JSON</p>
-              <button
-                type="button"
-                onClick={() => void copy("claude", claudeConfig)}
-                className="text-[11px] font-bold text-[var(--accent-text)] hover:underline cursor-pointer"
-              >
-                {copiedKey === "claude" ? "Copied!" : "Copy JSON"}
-              </button>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-[var(--ink-muted)] font-semibold">Claude Desktop JSON</p>
+                  <button
+                    type="button"
+                    onClick={() => void copy("claude", claudeConfig)}
+                    className="text-[11px] font-bold text-[var(--accent-text)] hover:underline cursor-pointer"
+                  >
+                    {copiedKey === "claude" ? "Copied!" : "Copy JSON"}
+                  </button>
+                </div>
+                <pre className="p-3 rounded-xl bg-[var(--code-bg)] border border-[var(--border)] text-[11px] font-mono text-[#E9DFFF] overflow-x-auto max-w-full">
+                  {claudeConfig}
+                </pre>
+              </div>
             </div>
-            <pre className="p-3 rounded-xl bg-[var(--code-bg)] border border-[var(--border)] text-[11px] font-mono text-[#E9DFFF] overflow-x-auto max-w-full">
-              {claudeConfig}
-            </pre>
-          </div>
+          )}
         </div>
       </div>
     </div>

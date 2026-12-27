@@ -19,7 +19,9 @@ import {
 import { useApp } from "@/components/AppProvider";
 import { ShieldBadge, SpiceMeter, VegDot, formatAllergen } from "@/components/FoodBadges";
 import { SafetyShieldPulse, triggerFlyToCart } from "@/components/MotionPrimitives";
+import { WhyNotThisDish } from "@/components/SafetyPassport";
 import { CITIES } from "@/lib/constants";
+import { getCuisineImage, getDishImage, ILLUSTRATIVE_IMAGE_LABEL } from "@/lib/dish-images";
 
 interface RestaurantItem {
   id: string;
@@ -378,7 +380,11 @@ export default function RestaurantsPage() {
         </div>
       ) : restaurants.length === 0 ? (
         <div className="glass-card rounded-[var(--radius-lg)] p-12 text-center space-y-3">
-          <Store className="w-10 h-10 text-[var(--ink-muted)] mx-auto" />
+          <img
+            src="/images/empty-plate.webp"
+            alt="Empty plate beside a genie lamp"
+            className="w-24 h-24 rounded-2xl object-cover mx-auto border border-[var(--border)]"
+          />
           <p className="font-display text-base font-bold text-[var(--ink)]">
             No matching restaurants found
           </p>
@@ -410,10 +416,23 @@ export default function RestaurantsPage() {
               whileTap={{ scale: 0.98 }}
               style={canHover ? { transformPerspective: 900 } : undefined}
               onClick={() => void openMenu(r)}
-              className={`glass-card card-sweep text-left rounded-[var(--radius-lg)] p-4 cursor-pointer flex flex-col justify-between gap-3 hover:border-[var(--border-strong)] ${
+              className={`glass-card card-sweep text-left rounded-[var(--radius-lg)] overflow-hidden cursor-pointer flex flex-col justify-between gap-3 hover:border-[var(--border-strong)] ${
                 r.isOpen ? "" : "opacity-75"
               }`}
             >
+              <div className="relative h-28 w-full overflow-hidden bg-[var(--surface-muted)]">
+                <img
+                  src={getCuisineImage(r.cuisine)}
+                  alt={`${r.cuisine} cuisine (${ILLUSTRATIVE_IMAGE_LABEL})`}
+                  loading="lazy"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-elevated)]/90 via-transparent to-transparent" />
+                <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/60 text-[9px] font-semibold text-white/85">
+                  {ILLUSTRATIVE_IMAGE_LABEL}
+                </span>
+              </div>
+              <div className="px-4 pb-4 space-y-2 flex-1 flex flex-col justify-between">
               <div className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -454,6 +473,7 @@ export default function RestaurantsPage() {
                 <span className="font-semibold">
                   {r.minSafePrice ? `From ₹${r.minSafePrice}` : r.openHours}
                 </span>
+              </div>
               </div>
             </motion.button>
           ))}
@@ -539,7 +559,17 @@ export default function RestaurantsPage() {
                         : "border-[var(--danger)]/40 bg-[var(--danger-soft)]"
                     }`}
                   >
-                    <div className="space-y-1 min-w-0">
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-[var(--border)] bg-[var(--surface-muted)]">
+                        <img
+                          src={getDishImage({ name: d.name, vegType: d.vegType, cuisine: selectedRest.cuisine })}
+                          alt={`${d.name} (${ILLUSTRATIVE_IMAGE_LABEL})`}
+                          title={ILLUSTRATIVE_IMAGE_LABEL}
+                          loading="lazy"
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <VegDot type={d.vegType} />
                         <span className="text-sm font-bold text-[var(--ink)]">{d.name}</span>
@@ -560,10 +590,9 @@ export default function RestaurantsPage() {
                         )}
                       </div>
                       {!d.safeForUser && d.safetyReasons.length > 0 && (
-                        <p className="text-[11px] text-[var(--danger-text)] font-semibold">
-                          ⚠ {d.safetyReasons[0]}
-                        </p>
+                        <WhyNotThisDish dishName={d.name} reasons={d.safetyReasons} />
                       )}
+                    </div>
                     </div>
                     <button
                       type="button"
