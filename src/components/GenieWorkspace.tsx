@@ -708,6 +708,20 @@ export function GenieWorkspace() {
     setConversationId(null);
   };
 
+  // Signed-out Midnight Luxury Hero state (must sit before any conditional returns)
+  const [heroGlow, setHeroGlow] = useState<{ x: number; y: number; active: boolean }>({
+    x: 50,
+    y: 40,
+    active: false,
+  });
+  const [enableDesktopGlow, setEnableDesktopGlow] = useState(false);
+
+  useEffect(() => {
+    const fine = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    setEnableDesktopGlow(Boolean(fine && !reduced));
+  }, []);
+
   if (loadingAuth) {
     return (
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 w-full grid lg:grid-cols-12 gap-8" aria-label="Loading workspace">
@@ -726,20 +740,6 @@ export function GenieWorkspace() {
       </div>
     );
   }
-
-  // Signed-out Midnight Luxury Hero
-  const [heroGlow, setHeroGlow] = useState<{ x: number; y: number; active: boolean }>({
-    x: 50,
-    y: 40,
-    active: false,
-  });
-  const [enableDesktopGlow, setEnableDesktopGlow] = useState(false);
-
-  useEffect(() => {
-    const fine = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    setEnableDesktopGlow(Boolean(fine && !reduced));
-  }, []);
 
   if (!user) {
     return (
