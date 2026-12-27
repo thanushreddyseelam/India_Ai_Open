@@ -329,6 +329,11 @@ export function LiveCartPanel({
                             · by {item.addedBy}
                           </span>
                         ) : null}
+                        {item.safetyOverride && (
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[var(--warning-soft)] text-[var(--warning-text)] text-[9px] font-bold">
+                            Override
+                          </span>
+                        )}
                       </p>
                     </div>
                   </div>

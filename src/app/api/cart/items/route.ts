@@ -9,6 +9,7 @@ const AddItemSchema = z.object({
   dish_id: z.string().min(1).optional(),
   quantity: z.number().int().min(1).max(50).optional().default(1),
   replaceRestaurant: z.boolean().optional().default(false),
+  overrideSafety: z.boolean().optional().default(false),
   conversationId: z.string().optional(),
 });
 
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
     const effectiveUser = await getEffectiveUserForConversation(user, parsed.data.conversationId);
     const cart = await addToCart(effectiveUser, dishId, parsed.data.quantity, "you", {
       replaceRestaurant: parsed.data.replaceRestaurant,
+      overrideSafety: parsed.data.overrideSafety,
     });
     return NextResponse.json(cart);
   } catch (err) {

@@ -103,6 +103,7 @@ export const cartItems = pgTable(
       .references(() => dishes.id, { onDelete: "cascade" }),
     quantity: integer("quantity").notNull().default(1),
     addedBy: text("added_by").notNull().default("you"),
+    safetyOverride: boolean("safety_override").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.dishId] })]

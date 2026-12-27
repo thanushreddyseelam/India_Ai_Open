@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import {
   Search,
@@ -86,7 +87,12 @@ export default function RestaurantsPage() {
   const [menuLoading, setMenuLoading] = useState(false);
   const [menuError, setMenuError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
-  const [drawerAlert, setDrawerAlert] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [drawerAlert, setDrawerAlert] = useState<{
+    type: "ok" | "err";
+    text: string;
+    overrideDish?: { dishId: string; dishName: string };
+    mismatchDish?: { dishId: string; dishName: string; overrideSafety?: boolean };
+  } | null>(null);
   const [addingDishId, setAddingDishId] = useState<string | null>(null);
   const [canHover, setCanHover] = useState(false);
 
@@ -156,7 +162,8 @@ export default function RestaurantsPage() {
   const addDish = async (
     dishId: string,
     dishName: string,
-    sourceEl?: HTMLElement | null
+    sourceEl?: HTMLElement | null,
+    options: { overrideSafety?: boolean; replaceRestaurant?: boolean } = {}
   ) => {
     if (!user) {
       const alert = {
@@ -173,17 +180,49 @@ export default function RestaurantsPage() {
       const res = await fetch("/api/cart/items", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dishId, quantity: 1 }),
+        body: JSON.stringify({
+          dishId,
+          quantity: 1,
+          overrideSafety: Boolean(options.overrideSafety),
+          replaceRestaurant: Boolean(options.replaceRestaurant),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
-        const alert = { type: "err" as const, text: data.error || "Could not add dish." };
-        setToast(alert);
-        setDrawerAlert(alert);
+        const msg = data.error || "Could not add dish.";
+        const code = data.code as string | undefined;
+        setToast({ type: "err", text: msg });
+        if (
+          (code === "DIET_VIOLATION" || code === "ALLERGEN_VIOLATION") &&
+          !options.overrideSafety
+        ) {
+          setDrawerAlert({
+            type: "err",
+            text: msg,
+            overrideDish: { dishId, dishName },
+          });
+        } else if (code === "RESTAURANT_MISMATCH") {
+          setDrawerAlert({
+            type: "err",
+            text: msg,
+            mismatchDish: {
+              dishId,
+              dishName,
+              overrideSafety: options.overrideSafety,
+            },
+          });
+        } else {
+          setDrawerAlert({ type: "err", text: msg });
+        }
       } else {
         triggerFlyToCart(sourceEl ?? null, "🍛");
         setCart(data);
-        const alert = { type: "ok" as const, text: `Added ${dishName} to cart · Total ₹${data.total}` };
+        const alert = {
+          type: "ok" as const,
+          text: options.overrideSafety
+            ? `Added ${dishName} (safety override) · Total ₹${data.total}`
+            : `Added ${dishName} to cart · Total ₹${data.total}`,
+        };
         setToast(alert);
         setDrawerAlert(alert);
       }
@@ -225,23 +264,26 @@ export default function RestaurantsPage() {
         )}
       </div>
 
-      {toast && (
-        <div
-          role="status"
-          className={`fixed bottom-24 sm:bottom-5 right-4 sm:right-5 z-[70] max-w-md px-4 py-3 rounded-2xl shadow-lg border flex items-start gap-2 text-xs font-bold backdrop-blur-md ${
-            toast.type === "ok"
-              ? "bg-[var(--surface-solid)] text-[var(--success-text)] border-[var(--success)]/45"
-              : "bg-[var(--surface-solid)] text-[var(--danger-text)] border-[var(--danger)]/45"
-          }`}
-        >
-          {toast.type === "ok" ? (
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-          ) : (
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          )}
-          <span>{toast.text}</span>
-        </div>
-      )}
+      {toast &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="status"
+            className={`fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-[95] w-[calc(100vw-2rem)] max-w-md px-4 py-3 rounded-2xl shadow-2xl border flex items-start gap-2.5 text-xs font-bold backdrop-blur-md ${
+              toast.type === "ok"
+                ? "bg-[var(--surface-solid)] text-[var(--success-text)] border-[var(--success)]/45"
+                : "bg-[var(--surface-solid)] text-[var(--danger-text)] border-[var(--danger)]/45"
+            }`}
+          >
+            {toast.type === "ok" ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            )}
+            <span className="flex-1">{toast.text}</span>
+          </div>,
+          document.body
+        )}
 
       {/* Filter Bar */}
       <div className="glass-card rounded-[var(--radius-lg)] p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3 items-center">
@@ -529,14 +571,71 @@ export default function RestaurantsPage() {
             </div>
 
             {drawerAlert && (
-              <div className="mx-4 mt-3 shrink-0">
+              <div className="mx-4 mt-3 shrink-0 space-y-2">
                 {drawerAlert.type === "ok" ? (
                   <div className="px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-start gap-2 bg-[var(--success-soft)] text-[var(--success-text)] border-[var(--success)]/40">
                     <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>{drawerAlert.text}</span>
                   </div>
                 ) : (
-                  <SafetyShieldPulse reason={drawerAlert.text} />
+                  <div className="space-y-2">
+                    <SafetyShieldPulse reason={drawerAlert.text} />
+                    {drawerAlert.overrideDish && (
+                      <div className="flex items-center gap-2 flex-wrap px-1">
+                        <button
+                          type="button"
+                          disabled={addingDishId === drawerAlert.overrideDish.dishId}
+                          onClick={() =>
+                            void addDish(
+                              drawerAlert.overrideDish!.dishId,
+                              drawerAlert.overrideDish!.dishName,
+                              null,
+                              { overrideSafety: true }
+                            )
+                          }
+                          className="px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-bold bg-[var(--warning-soft)] text-[var(--warning-text)] border border-[var(--warning)]/45 hover:brightness-110 cursor-pointer"
+                        >
+                          Add anyway (personal override)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDrawerAlert(null)}
+                          className="px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+                        >
+                          Keep blocked
+                        </button>
+                      </div>
+                    )}
+                    {drawerAlert.mismatchDish && (
+                      <div className="flex items-center gap-2 flex-wrap px-1">
+                        <button
+                          type="button"
+                          disabled={addingDishId === drawerAlert.mismatchDish.dishId}
+                          onClick={() =>
+                            void addDish(
+                              drawerAlert.mismatchDish!.dishId,
+                              drawerAlert.mismatchDish!.dishName,
+                              null,
+                              {
+                                replaceRestaurant: true,
+                                overrideSafety: drawerAlert.mismatchDish!.overrideSafety,
+                              }
+                            )
+                          }
+                          className="btn-primary px-3 py-1.5 min-h-[34px] text-xs cursor-pointer"
+                        >
+                          Switch restaurant &amp; add
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDrawerAlert(null)}
+                          className="px-3 py-1.5 min-h-[34px] rounded-xl text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             )}

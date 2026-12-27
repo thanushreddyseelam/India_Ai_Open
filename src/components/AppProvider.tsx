@@ -36,6 +36,7 @@ export interface CartItem {
   lineTotal: number;
   prepMinutes: number;
   addedBy: string;
+  safetyOverride?: boolean;
   safe: boolean;
 }
 

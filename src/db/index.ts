@@ -79,9 +79,11 @@ const SCHEMA_DDL = [
     dish_id TEXT NOT NULL REFERENCES dishes(id) ON DELETE CASCADE,
     quantity INTEGER NOT NULL DEFAULT 1,
     added_by TEXT NOT NULL DEFAULT 'you',
+    safety_override BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (user_id, dish_id)
   );`,
+  `ALTER TABLE cart_items ADD COLUMN IF NOT EXISTS safety_override BOOLEAN NOT NULL DEFAULT FALSE;`,
   `CREATE TABLE IF NOT EXISTS order_confirmations (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

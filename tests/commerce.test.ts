@@ -433,4 +433,45 @@ describe("Phase 4 — Genie Safety Passport server checks", () => {
       placeOrder(user, { confirmationId: prev.confirmation_id })
     ).rejects.toMatchObject({ code: "CONFIRMATION_EXPIRED" });
   });
+
+  it("blocks unsafe dishes by default, while allowing explicit human overrideSafety on REST", async () => {
+    const { user, token } = await createEvalUser({
+      diet: "veg",
+      allergens: ["peanut"],
+      city: "Bengaluru",
+      budget: 800,
+    });
+
+    // Find a nonveg dish in an open Bengaluru restaurant
+    const restRaw = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "data", "restaurants.json"), "utf8")
+    ) as { id: string; city: string; is_open: boolean }[];
+    const openBlr = new Set(restRaw.filter((r) => r.city === "Bengaluru" && r.is_open).map((r) => r.id));
+    const dishRaw = JSON.parse(
+      fs.readFileSync(path.join(process.cwd(), "data", "dishes.json"), "utf8")
+    ) as { id: string; restaurant_id: string; veg_type: string }[];
+    const nonvegDish = dishRaw.find((d) => openBlr.has(d.restaurant_id) && d.veg_type === "nonveg")!;
+
+    // Default POST /api/cart/items MUST still block with 422
+    const blockedRes = await cartItemsPost(
+      new Request("http://localhost/api/cart/items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ dishId: nonvegDish.id, quantity: 1 }),
+      })
+    );
+    expect(blockedRes.status).toBe(422);
+
+    // Explicit overrideSafety: true allows adding, and Safety Passport honestly marks diet/allergen as warning
+    const overrideRes = await cartItemsPost(
+      new Request("http://localhost/api/cart/items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ dishId: nonvegDish.id, quantity: 1, overrideSafety: true }),
+      })
+    );
+    expect(overrideRes.status).toBe(200);
+    const prev = await previewOrder(user);
+    expect(prev.safety_passport.stamps.find((s) => s.id === "diet")?.status).toBe("warning");
+  });
 });

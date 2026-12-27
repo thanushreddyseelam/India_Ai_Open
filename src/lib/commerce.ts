@@ -454,6 +454,7 @@ export async function viewCart(user: SafeUser) {
     .select({
       quantity: schema.cartItems.quantity,
       addedBy: schema.cartItems.addedBy,
+      safetyOverride: schema.cartItems.safetyOverride,
       dish: schema.dishes,
     })
     .from(schema.cartItems)
@@ -502,6 +503,7 @@ export async function viewCart(user: SafeUser) {
       lineTotal: r.dish.price * r.quantity,
       prepMinutes: r.dish.prepMinutes,
       addedBy: r.addedBy,
+      safetyOverride: Boolean(r.safetyOverride),
       safe: dietCheck.ok && allergenCheck.ok,
     };
   });
@@ -555,7 +557,7 @@ export async function viewCart(user: SafeUser) {
     highValueThreshold: HIGH_VALUE_THRESHOLD_INR,
     activeConfirmationId: confirmations[0]?.id ?? null,
     activeConfirmationExpiresAt: confirmations[0]?.expiresAt.toISOString() ?? null,
-    allItemsSafe: items.every((i) => i.safe),
+    allItemsSafe: items.every((i) => i.safe && !i.safetyOverride),
   };
 }
 
@@ -564,7 +566,7 @@ export async function addToCart(
   dishId: string,
   quantity = 1,
   addedBy = "you",
-  options: { replaceRestaurant?: boolean } = {}
+  options: { replaceRestaurant?: boolean; overrideSafety?: boolean } = {}
 ) {
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 50) {
     throw new TwiggyError("INVALID_QUANTITY", "Quantity must be an integer between 1 and 50.", 400);
@@ -601,9 +603,9 @@ export async function addToCart(
     );
   }
 
-  // GUARDRAIL 2: Diet compliance check (hard-blocked in code)
+  // GUARDRAIL 2: Diet compliance check (hard-blocked in code unless explicit human UI override)
   const dietCheck = checkDietCompliance(user.diet, dish);
-  if (!dietCheck.ok) {
+  if (!dietCheck.ok && !options.overrideSafety) {
     const alternatives = await findSafeAlternatives(user, rest.id, dish.id);
     throw new TwiggyError(
       "DIET_VIOLATION",
@@ -620,9 +622,9 @@ export async function addToCart(
     );
   }
 
-  // GUARDRAIL 3: Allergen safety check (hard-blocked in code)
+  // GUARDRAIL 3: Allergen safety check (hard-blocked in code unless explicit human UI override)
   const allergenCheck = checkAllergenSafety(user.allergens, dish);
-  if (!allergenCheck.ok) {
+  if (!allergenCheck.ok && !options.overrideSafety) {
     const alternatives = await findSafeAlternatives(user, rest.id, dish.id);
     throw new TwiggyError(
       "ALLERGEN_VIOLATION",
@@ -685,11 +687,15 @@ export async function addToCart(
     .where(and(eq(schema.cartItems.userId, user.id), eq(schema.cartItems.dishId, dish.id)))
     .limit(1);
 
+  const needsOverride = !dietCheck.ok || !allergenCheck.ok;
   if (existingItem) {
     const newQty = Math.min(50, existingItem.quantity + quantity);
     await db
       .update(schema.cartItems)
-      .set({ quantity: newQty })
+      .set({
+        quantity: newQty,
+        safetyOverride: Boolean(existingItem.safetyOverride || (options.overrideSafety && needsOverride)),
+      })
       .where(and(eq(schema.cartItems.userId, user.id), eq(schema.cartItems.dishId, dish.id)));
   } else {
     await db.insert(schema.cartItems).values({
@@ -697,6 +703,7 @@ export async function addToCart(
       dishId: dish.id,
       quantity,
       addedBy,
+      safetyOverride: Boolean(options.overrideSafety && needsOverride),
     });
   }
 
@@ -781,20 +788,25 @@ export async function previewOrder(user: SafeUser) {
   }
 
   // Re-verify safety of every cart line item before issuing confirmation_id
+  const overriddenNames: string[] = [];
   for (const item of cart.items) {
     const dCheck = checkDietCompliance(user.diet, {
       vegType: item.vegType,
       jainFriendly: item.jainFriendly,
       name: item.name,
     });
-    if (!dCheck.ok) {
-      throw new TwiggyError("DIET_VIOLATION", dCheck.reason ?? "Diet violation in cart.", 422);
-    }
     const aCheck = checkAllergenSafety(user.allergens, {
       allergens: item.allergens,
       name: item.name,
       vegType: item.vegType,
     });
+    if ((!dCheck.ok || !aCheck.ok) && item.safetyOverride) {
+      overriddenNames.push(item.name);
+      continue;
+    }
+    if (!dCheck.ok) {
+      throw new TwiggyError("DIET_VIOLATION", dCheck.reason ?? "Diet violation in cart.", 422);
+    }
     if (!aCheck.ok) {
       throw new TwiggyError(
         "ALLERGEN_VIOLATION",
@@ -847,6 +859,11 @@ export async function previewOrder(user: SafeUser) {
   });
 
   const warnings: string[] = [];
+  if (overriddenNames.length > 0) {
+    warnings.push(
+      `SAFETY OVERRIDE: You chose to include blocked item(s): ${overriddenNames.join(", ")}.`
+    );
+  }
   if (cart.requiresHighValueConfirmation) {
     warnings.push(
       `HIGH-VALUE ORDER: Total ₹${cart.total} exceeds ₹${HIGH_VALUE_THRESHOLD_INR}. Explicit second confirmation (high_value_confirmed: true) is required before placing this order.`
@@ -858,6 +875,7 @@ export async function previewOrder(user: SafeUser) {
     );
   }
 
+  const hasOverriddenItem = overriddenNames.length > 0;
   const checkedAt = now.toISOString();
   const safetyPassport = {
     checkedAt,
@@ -868,21 +886,23 @@ export async function previewOrder(user: SafeUser) {
       {
         id: "allergen",
         label: "Allergen Check",
-        status: "passed" as const,
-        detail:
-          user.allergens.length > 0
-            ? `0 conflicts with ${user.allergens.map((a) => a.replace("_", " ")).join(", ")}`
-            : "No allergens declared",
+        status: hasOverriddenItem ? ("warning" as const) : ("passed" as const),
+        detail: hasOverriddenItem
+          ? `Personal override applied for ${overriddenNames.join(", ")}`
+          : user.allergens.length > 0
+          ? `0 conflicts with ${user.allergens.map((a) => a.replace("_", " ")).join(", ")}`
+          : "No allergens declared",
         checkedAt,
       },
       {
         id: "diet",
         label: "Diet Verified",
-        status: "passed" as const,
-        detail:
-          cart.items.length === 1
-            ? `1 dish matches ${user.diet}`
-            : `All ${cart.items.length} dishes match ${user.diet}`,
+        status: hasOverriddenItem ? ("warning" as const) : ("passed" as const),
+        detail: hasOverriddenItem
+          ? `Personal override applied for ${overriddenNames.join(", ")}`
+          : cart.items.length === 1
+          ? `1 dish matches ${user.diet}`
+          : `All ${cart.items.length} dishes match ${user.diet}`,
         checkedAt,
       },
       {
@@ -1036,14 +1056,17 @@ export async function placeOrder(
       jainFriendly: item.jainFriendly,
       name: item.name,
     });
-    if (!dCheck.ok) {
-      throw new TwiggyError("DIET_VIOLATION", dCheck.reason ?? "Diet violation detected.", 422);
-    }
     const aCheck = checkAllergenSafety(user.allergens, {
       allergens: item.allergens,
       name: item.name,
       vegType: item.vegType,
     });
+    if ((!dCheck.ok || !aCheck.ok) && item.safetyOverride) {
+      continue;
+    }
+    if (!dCheck.ok) {
+      throw new TwiggyError("DIET_VIOLATION", dCheck.reason ?? "Diet violation detected.", 422);
+    }
     if (!aCheck.ok) {
       throw new TwiggyError(
         "ALLERGEN_VIOLATION",
