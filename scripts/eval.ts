@@ -90,7 +90,9 @@ function dietOk(diet: string, item: CartItem): boolean {
 function isTransientStatusError(msg: string | null, httpStatus?: number): boolean {
   if (httpStatus === 429 || httpStatus === 503) return true;
   if (!msg) return false;
-  return /\b(429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|rate limit)\b/i.test(msg);
+  return /\b(429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|rate limit)\b|Could not connect to Genie's AI service/i.test(
+    msg
+  );
 }
 
 function sleep(ms: number) {
