@@ -632,6 +632,7 @@ export function GenieWorkspace() {
                     : m
                 )
               );
+              void refreshAuth();
             } else if (evt.type === "done") {
               if (evt.cart) setCart(evt.cart as CartState);
               const reply = typeof evt.reply === "string" ? evt.reply : "";
@@ -1304,6 +1305,9 @@ export function GenieWorkspace() {
           conversationId={conversationId}
           onAskGenie={(t) => void sendMessage(t)}
           onPreviewGenerated={(preview) => {
+            if (typeof preview.conversationId === "string") {
+              setConversationId(preview.conversationId);
+            }
             setMessages((prev) => [
               ...prev,
               {
@@ -1365,6 +1369,9 @@ export function GenieWorkspace() {
                       void sendMessage(t);
                     }}
                     onPreviewGenerated={(preview) => {
+                      if (typeof preview.conversationId === "string") {
+                        setConversationId(preview.conversationId);
+                      }
                       setMobileSheet("none");
                       setMessages((prev) => [
                         ...prev,
@@ -1408,6 +1415,29 @@ export function GenieWorkspace() {
                         </div>
                       )}
                     </div>
+                    {memory && memory.totalOrders > 0 && (
+                      <div className="glass-card rounded-2xl border-[var(--border-strong)] p-4 space-y-2">
+                        <div className="flex items-center gap-1.5 font-display text-xs font-extrabold text-[var(--ink)]">
+                          <Heart className="w-3.5 h-3.5 text-[var(--magenta)] fill-[var(--magenta)]" />
+                          Your Usual
+                        </div>
+                        <p className="text-[11px] text-[var(--ink-secondary)]">{memory.summaryText}</p>
+                        {memory.usualDishes[0] && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setMobileSheet("none");
+                              void sendMessage(
+                                `Order my usual ${memory.usualDishes[0].dishName} from ${memory.usualDishes[0].restaurantName}`
+                              );
+                            }}
+                            className="btn-primary w-full py-2 px-3 min-h-[40px] text-[11px] cursor-pointer"
+                          >
+                            Reorder {memory.usualDishes[0].dishName}
+                          </button>
+                        )}
+                      </div>
+                    )}
                     <div className="space-y-2">
                       {quickPrompts.map((p) => (
                         <button

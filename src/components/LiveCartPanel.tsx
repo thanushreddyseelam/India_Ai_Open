@@ -136,7 +136,10 @@ export function LiveCartPanel({
       const res = await fetch("/api/orders/preview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(conversationId ? { conversationId } : {}),
+        body: JSON.stringify({
+          ...(conversationId ? { conversationId } : {}),
+          recordInChat: true,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Preview failed");
