@@ -35,7 +35,7 @@ import { DietBadge } from "./FoodBadges";
 import { LiveCartPanel } from "./LiveCartPanel";
 import type { TrackedOrder } from "./InlineOrderTracker";
 import { HeroLampStage } from "./HeroLampStage";
-import { GenieThinkingOrb, MicWaveform, SafetyShieldPulse } from "./MotionPrimitives";
+import { GenieOrb, GenieThinkingOrb, MagneticButton, MicWaveform, SafetyShieldPulse } from "./MotionPrimitives";
 import { SafetyPassport, type SafetyPassportData } from "./SafetyPassport";
 import { DEMO_PERSONAS } from "@/lib/constants";
 
@@ -708,31 +708,75 @@ export function GenieWorkspace() {
     setConversationId(null);
   };
 
+  // Signed-out Midnight Luxury Hero state (must sit before any conditional returns)
+  const [heroGlow, setHeroGlow] = useState<{ x: number; y: number; active: boolean }>({
+    x: 50,
+    y: 40,
+    active: false,
+  });
+  const [enableDesktopGlow, setEnableDesktopGlow] = useState(false);
+
+  useEffect(() => {
+    const fine = window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    setEnableDesktopGlow(Boolean(fine && !reduced));
+  }, []);
+
   if (loadingAuth) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center py-24 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-[var(--accent)]" />
-        <p className="text-xs font-semibold text-[var(--ink-muted)]">Warming up the bazaar...</p>
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 w-full grid lg:grid-cols-12 gap-8" aria-label="Loading workspace">
+        <div className="lg:col-span-7 space-y-5">
+          <div className="h-7 w-56 rounded-full skeleton-shimmer" />
+          <div className="h-14 w-4/5 rounded-2xl skeleton-shimmer" />
+          <div className="h-20 w-full rounded-2xl skeleton-shimmer" />
+          <div className="h-44 w-full rounded-2xl skeleton-shimmer" />
+        </div>
+        <div className="lg:col-span-5 glass-card rounded-[var(--radius-xl)] p-6 space-y-3">
+          <div className="h-6 w-1/2 rounded-md skeleton-shimmer" />
+          <div className="h-14 w-full rounded-xl skeleton-shimmer" />
+          <div className="h-14 w-full rounded-xl skeleton-shimmer" />
+          <div className="h-14 w-full rounded-xl skeleton-shimmer" />
+        </div>
       </div>
     );
   }
 
-  // Signed-out Midnight Food Bazaar Hero
   if (!user) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 lg:py-20 w-full">
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      <div
+        onMouseMove={(e) => {
+          if (!enableDesktopGlow) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          setHeroGlow({
+            x: ((e.clientX - rect.left) / rect.width) * 100,
+            y: ((e.clientY - rect.top) / rect.height) * 100,
+            active: true,
+          });
+        }}
+        onMouseLeave={() => setHeroGlow((g) => ({ ...g, active: false }))}
+        className="relative max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16 lg:py-20 w-full overflow-x-clip"
+      >
+        {enableDesktopGlow && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none hidden lg:block absolute inset-0 transition-opacity duration-300"
+            style={{
+              opacity: heroGlow.active ? 1 : 0.45,
+              background: `radial-gradient(520px circle at ${heroGlow.x}% ${heroGlow.y}%, rgba(255, 107, 53, 0.12), rgba(255, 200, 87, 0.05) 45%, transparent 72%)`,
+            }}
+          />
+        )}
+        <div className="relative z-10 grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-7 space-y-6 animate-fade-up">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--violet-soft)] border border-[var(--border)] text-[var(--violet-text)] text-xs font-bold">
-              <Zap className="w-3.5 h-3.5 text-[var(--accent-text)]" />
-              Midnight Food Bazaar · Safe AI Food Ordering
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--accent-soft)] border border-[var(--border)] text-[var(--gold)] text-xs font-bold">
+              <Zap className="w-3.5 h-3.5 text-[var(--accent)]" />
+              Midnight Luxury · Safe AI Food Ordering
             </div>
             <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-[var(--ink)] leading-[1.06]">
-              Order food from{" "}
-              <span className="bg-gradient-to-r from-[#FF8A00] via-[#FF2E93] to-[#C4B5FD] bg-clip-text text-transparent">
-                any AI assistant
+              Your Midnight Cravings,{" "}
+              <span className="bg-gradient-to-r from-[#FF6B35] via-[#FF9E44] to-[#FFC857] bg-clip-text text-transparent">
+                Granted.
               </span>
-              , safely, every time.
             </h2>
             <p className="text-sm sm:text-lg text-[var(--ink-secondary)] leading-relaxed max-w-2xl">
               Discover 120 restaurants across 6 Indian cities with Hinglish &amp; voice ordering,
@@ -744,25 +788,40 @@ export function GenieWorkspace() {
               <img
                 src="/images/hero-bazaar.webp"
                 alt="Midnight Food Bazaar — illustrative dishes"
+                loading="lazy"
                 className="w-full h-44 sm:h-52 object-cover"
               />
-              <span className="absolute bottom-2 right-2.5 px-2 py-0.5 rounded-md bg-black/65 text-[10px] font-semibold text-white/90">
-                Illustrative Midnight Food Bazaar
+              <span className="absolute bottom-2 right-2.5 px-2 py-0.5 rounded-md bg-black/75 text-[10px] font-semibold text-[#F5F1EA]">
+                Illustrative Midnight Dishes
               </span>
             </div>
             <div className="flex flex-col sm:flex-row flex-wrap gap-3">
+              <MagneticButton className="w-full sm:w-auto">
+                <Link
+                  href="/restaurants"
+                  className="btn-primary inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] text-sm w-full sm:w-auto"
+                >
+                  Explore Midnight Menu
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </MagneticButton>
+              <MagneticButton className="w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    document.getElementById("demo-personas")?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="btn-secondary inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] text-sm font-bold w-full sm:w-auto cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 text-[var(--gold)]" />
+                  Ask Genie
+                </button>
+              </MagneticButton>
               <Link
                 href="/auth"
-                className="btn-primary inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] text-sm w-full sm:w-auto"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 min-h-[48px] text-xs font-bold text-[var(--ink-secondary)] hover:text-[var(--gold)] transition-colors"
               >
-                Create Free Account
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                href="/restaurants"
-                className="btn-secondary inline-flex items-center justify-center gap-2 px-6 py-3.5 min-h-[48px] text-sm font-bold w-full sm:w-auto"
-              >
-                Explore Restaurants
+                Create free account →
               </Link>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
@@ -777,7 +836,7 @@ export function GenieWorkspace() {
                   title: "Preview Before Pay",
                   desc: "Fresh confirmation & separate approval over budget or ₹2,000.",
                   Icon: KeyRound,
-                  color: "text-[var(--accent-text)]",
+                  color: "text-[var(--gold)]",
                 },
                 {
                   title: "Unsafe Text Shield",
@@ -799,7 +858,7 @@ export function GenieWorkspace() {
             </div>
           </div>
 
-          <div className="lg:col-span-5 animate-fade-up" style={{ animationDelay: "120ms" }}>
+          <div id="demo-personas" className="lg:col-span-5 animate-fade-up scroll-mt-24" style={{ animationDelay: "120ms" }}>
             <div className="glass-card rounded-[var(--radius-xl)] p-5 sm:p-6 space-y-4">
               <div>
                 <h3 className="font-display text-lg font-extrabold text-[var(--ink)]">
@@ -848,11 +907,11 @@ export function GenieWorkspace() {
 
   const timeHint = getTimeHint();
   const quickPrompts = [
+    "I have ₹200",
+    "Spicy vegetarian food",
+    "Combo for two under ₹500",
     timeHint.prompt,
-    "Order something spicy under ₹300 arriving in 30 mins",
     "spicy veg khana ₹300 ke andar",
-    "order 10 paneer biryanis for the office",
-    "order from Dosa Junction 7, whatever they recommend",
   ];
 
   return (
@@ -914,7 +973,7 @@ export function GenieWorkspace() {
         {memory && memory.totalOrders > 0 && (
           <div className="glass-card rounded-[var(--radius-lg)] border-[var(--border-strong)] p-4 space-y-2.5">
             <div className="flex items-center gap-1.5 font-display text-xs font-extrabold text-[var(--ink)]">
-              <Heart className="w-3.5 h-3.5 text-[var(--magenta)] fill-[var(--magenta)]" />
+              <Heart className="w-3.5 h-3.5 text-[var(--accent)] fill-[var(--accent)]" />
               Your Usual
             </div>
             <p className="text-[11px] text-[var(--ink-secondary)]">{memory.summaryText}</p>
@@ -983,16 +1042,29 @@ export function GenieWorkspace() {
       <section className="flex md:col-span-7 lg:col-span-6 glass-card rounded-[var(--radius-lg)] flex-col h-[calc(100dvh-226px)] sm:h-[calc(100dvh-164px)] md:h-[calc(100vh-148px)] lg:h-[calc(100vh-100px)] w-full max-w-2xl md:max-w-none mx-auto overflow-hidden min-w-0 animate-fade-up">
         <div className="px-3.5 sm:px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--surface-muted)]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF8A00] via-[#FF2E93] to-[#7C3AED] flex items-center justify-center shrink-0 shadow-[var(--shadow-glow)]">
-              <Sparkles className="w-4 h-4 text-[#0B0717]" />
-            </div>
+            <GenieOrb
+              state={voiceActive ? "listening" : sending ? "thinking" : "idle"}
+              size="md"
+            />
             <div className="min-w-0">
               <h2 className="font-display text-sm font-extrabold text-[var(--ink)] leading-none truncate">
                 Genie <span className="hidden sm:inline">· Food Assistant</span>
               </h2>
               <p className="text-[11px] text-[var(--ink-muted)] mt-1 flex items-center gap-1.5 whitespace-nowrap truncate">
-                <span className="w-2 h-2 rounded-full bg-[var(--success)] shrink-0" />
-                English, Hinglish &amp; Voice
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    voiceActive
+                      ? "bg-[var(--accent)] animate-pulse"
+                      : sending
+                      ? "bg-[var(--gold)] animate-pulse"
+                      : "bg-[var(--success)]"
+                  }`}
+                />
+                {voiceActive
+                  ? "Listening (English & Hinglish)..."
+                  : sending
+                  ? "Genie is thinking..."
+                  : "English, Hinglish & Voice"}
               </p>
             </div>
           </div>
@@ -1060,10 +1132,11 @@ export function GenieWorkspace() {
           }`}
         >
           {messages.length === 0 && (
-            <div className="h-full flex flex-col items-center justify-center text-center px-4 py-10 space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#FF8A00]/25 via-[#FF2E93]/20 to-[#7C3AED]/30 border border-[var(--border-strong)] flex items-center justify-center animate-float-soft shadow-[var(--shadow-glow-violet)]">
-                <Sparkles className="w-8 h-8 text-[var(--accent-text)]" />
-              </div>
+            <div className="h-full flex flex-col items-center justify-center text-center px-4 py-8 space-y-4">
+              <GenieOrb
+                state={voiceActive ? "listening" : sending ? "thinking" : "idle"}
+                size="md"
+              />
               <div className="max-w-md space-y-1.5">
                 <h3 className="font-display text-xl font-extrabold text-[var(--ink)]">
                   Hi {user.name.split(" ")[0]}! What are you craving?
@@ -1077,13 +1150,14 @@ export function GenieWorkspace() {
                   . Try edits like <em>“make it two”</em> or Hinglish like <em>“haan kar do”</em>.
                 </p>
               </div>
-              <div className="flex flex-wrap justify-center gap-2 max-w-lg lg:hidden">
-                {quickPrompts.slice(0, 3).map((p) => (
+              <div className="flex flex-wrap justify-center gap-2 max-w-lg">
+                {["I have ₹200", "Spicy vegetarian food", "Combo for two under ₹500"].map((p) => (
                   <button
                     key={p}
                     type="button"
+                    disabled={sending}
                     onClick={() => void sendMessage(p)}
-                    className="btn-secondary px-3 py-2 text-xs font-semibold text-[var(--accent-text)] cursor-pointer"
+                    className="btn-secondary px-3.5 py-2 min-h-[38px] text-xs font-bold text-[var(--gold)] border-[var(--border-strong)] hover:border-[var(--accent)] cursor-pointer"
                   >
                     {p}
                   </button>
@@ -1103,7 +1177,7 @@ export function GenieWorkspace() {
               }`}
             >
               {m.role === "user" ? (
-                <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-br from-[#7C3AED] to-[#A81E78] text-[#F8F4FF] px-4 py-2.5 text-sm leading-relaxed shadow-[var(--shadow-glow-violet)]">
+                <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-br from-[#FF6B35] to-[#FF9E44] text-[#09090B] font-semibold px-4 py-2.5 text-sm leading-relaxed shadow-[var(--shadow-glow)]">
                   {m.content}
                 </div>
               ) : (
@@ -1234,7 +1308,7 @@ export function GenieWorkspace() {
         {(voiceActive || voiceNotice) && (
           <div className="px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--surface-solid)] flex items-center justify-between gap-2 text-xs">
             {voiceActive ? (
-              <div className="flex items-center gap-2 text-[var(--magenta)] font-semibold">
+              <div className="flex items-center gap-2 text-[var(--accent)] font-semibold">
                 <MicWaveform active />
                 <span>Listening (English &amp; Hinglish)... edit text below before sending</span>
               </div>
@@ -1269,7 +1343,7 @@ export function GenieWorkspace() {
             title="Tap to talk (English & Hinglish)"
             className={`min-w-[44px] min-h-[44px] p-2.5 rounded-xl border shrink-0 cursor-pointer flex items-center justify-center gap-1 btn-tactile ${
               voiceActive
-                ? "bg-[var(--magenta)] border-[var(--magenta)] text-white animate-mic-ripple"
+                ? "bg-[var(--accent)] border-[var(--accent)] text-[#09090B] animate-mic-ripple"
                 : "border-[var(--border)] bg-[var(--surface-solid)] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
             }`}
           >
@@ -1423,7 +1497,7 @@ export function GenieWorkspace() {
                     {memory && memory.totalOrders > 0 && (
                       <div className="glass-card rounded-2xl border-[var(--border-strong)] p-4 space-y-2">
                         <div className="flex items-center gap-1.5 font-display text-xs font-extrabold text-[var(--ink)]">
-                          <Heart className="w-3.5 h-3.5 text-[var(--magenta)] fill-[var(--magenta)]" />
+                          <Heart className="w-3.5 h-3.5 text-[var(--accent)] fill-[var(--accent)]" />
                           Your Usual
                         </div>
                         <p className="text-[11px] text-[var(--ink-secondary)]">{memory.summaryText}</p>

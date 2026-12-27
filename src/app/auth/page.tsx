@@ -109,7 +109,7 @@ export default function AuthPage() {
               }}
               className={`relative z-10 flex-1 py-2.5 min-h-[42px] rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 mode === m
-                  ? "text-[#0B0717]"
+                  ? "text-[#09090B]"
                   : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
               }`}
             >
@@ -117,7 +117,7 @@ export default function AuthPage() {
                 <motion.span
                   layoutId="auth-mode-tab"
                   transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                  className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#FF8A00] to-[#FF5C8A] shadow-[var(--shadow-glow)] -z-10"
+                  className="absolute inset-0 rounded-lg bg-gradient-to-r from-[#FF6B35] to-[#FFC857] shadow-[var(--shadow-glow)] -z-10"
                 />
               )}
               {m === "login" ? "Sign in" : "Sign up"}

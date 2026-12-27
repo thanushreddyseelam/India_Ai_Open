@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Twiggy Genie — "Midnight Food Bazaar with a Genie" Design System
+   Twiggy Genie — "Midnight Luxury" Design System
    WCAG AA contrast verified in both dark (default) and light themes.
    ========================================================================== */
 
@@ -9,53 +9,58 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Core palette */
-  --bg: #0b0717;
-  --bg-elevated: #130c26;
-  --surface: rgba(24, 15, 45, 0.78);
-  --surface-solid: #180f2d;
-  --surface-muted: rgba(38, 25, 68, 0.72);
-  --surface-hover: rgba(52, 34, 90, 0.85);
-  --border: rgba(167, 139, 250, 0.2);
-  --border-subtle: rgba(167, 139, 250, 0.12);
-  --border-strong: rgba(255, 138, 0, 0.45);
+  /* Core palette: #09090B bg, #151515 surface, #FF6B35 orange, #FFC857 gold, #F5F1EA text, #A1A1AA muted */
+  --bg: #09090b;
+  --bg-elevated: #101012;
+  --surface: rgba(21, 21, 21, 0.86);
+  --surface-solid: #151515;
+  --surface-muted: #1b1b1e;
+  --surface-hover: #242428;
+  --border: rgba(245, 241, 234, 0.11);
+  --border-subtle: rgba(245, 241, 234, 0.07);
+  --border-strong: rgba(255, 107, 53, 0.45);
 
   /* Typography */
-  --ink: #f8f4ff;
-  --ink-secondary: #d8cef0;
-  --ink-muted: #b0a2d1;
+  --ink: #f5f1ea;
+  --ink-secondary: #d4cfc7;
+  --ink-muted: #a1a1aa;
 
-  /* Brand & semantic accents */
-  --accent: #ff8a00;
-  --accent-hover: #ffa02b;
-  --accent-ink: #0b0717;
-  --accent-soft: rgba(255, 138, 0, 0.16);
-  --accent-text: #ffad42;
+  /* Brand & semantic accents (red reserved strictly for safety warnings/errors) */
+  --accent: #ff6b35;
+  --accent-hover: #ff7e4f;
+  --accent-ink: #09090b;
+  --accent-soft: rgba(255, 107, 53, 0.15);
+  --accent-text: #ff8559;
 
-  --magenta: #ff2e93;
-  --magenta-soft: rgba(255, 46, 147, 0.16);
-  --magenta-text: #ff7ec0;
+  --gold: #ffc857;
+  --gold-soft: rgba(255, 200, 87, 0.14);
+  --gold-text: #ffc857;
 
-  --violet: #7c3aed;
-  --violet-soft: rgba(124, 58, 237, 0.22);
-  --violet-text: #c4b5fd;
+  /* Preserve semantic aliases used across components using restrained luxury tones */
+  --magenta: #ffc857;
+  --magenta-soft: rgba(255, 200, 87, 0.14);
+  --magenta-text: #ffc857;
 
-  --success: #b6ff3b;
-  --success-soft: rgba(182, 255, 59, 0.14);
-  --success-text: #b6ff3b;
+  --violet: #ff6b35;
+  --violet-soft: rgba(255, 200, 87, 0.12);
+  --violet-text: #ffc857;
 
-  --danger: #ff4d6d;
-  --danger-soft: rgba(255, 77, 109, 0.16);
-  --danger-text: #ff99ac;
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.13);
+  --success-text: #6ee7a0;
 
-  --warning: #fbbf24;
-  --warning-soft: rgba(251, 191, 36, 0.16);
-  --warning-text: #fcd34d;
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.14);
+  --danger-text: #fca5a5;
 
-  /* Mesh background pools */
-  --mesh-1: rgba(124, 58, 237, 0.3);
-  --mesh-2: rgba(255, 46, 147, 0.18);
-  --mesh-3: rgba(255, 138, 0, 0.15);
+  --warning: #ffc857;
+  --warning-soft: rgba(255, 200, 87, 0.14);
+  --warning-text: #ffd67a;
+
+  /* Restrained luxury mesh pools */
+  --mesh-1: rgba(255, 107, 53, 0.13);
+  --mesh-2: rgba(255, 200, 87, 0.08);
+  --mesh-3: rgba(255, 107, 53, 0.07);
 
   /* Radii */
   --radius-sm: 10px;
@@ -66,74 +71,78 @@
   /* Spacing rhythm */
   --space-panel: 1.25rem;
 
-  /* Elevation & neon glow */
-  --shadow-card: 0 14px 40px -18px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(167, 139, 250, 0.14);
-  --shadow-card-hover: 0 18px 48px -18px rgba(124, 58, 237, 0.38), 0 0 0 1px rgba(255, 138, 0, 0.36);
-  --shadow-glow: 0 0 26px -4px rgba(255, 138, 0, 0.55), 0 0 14px -4px rgba(255, 46, 147, 0.35);
-  --shadow-glow-violet: 0 0 28px -6px rgba(124, 58, 237, 0.58);
-  --header-bg: rgba(11, 7, 23, 0.8);
-  --input-bg: rgba(15, 9, 30, 0.85);
-  --code-bg: rgba(8, 5, 18, 0.92);
-  --scrollbar-thumb: rgba(167, 139, 250, 0.3);
-  --scrollbar-thumb-hover: rgba(255, 138, 0, 0.55);
+  /* Elevation & warm luxury glow */
+  --shadow-card: 0 16px 40px -20px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(245, 241, 234, 0.07);
+  --shadow-card-hover: 0 20px 48px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 107, 53, 0.38);
+  --shadow-glow: 0 8px 26px -6px rgba(255, 107, 53, 0.48), 0 2px 10px -4px rgba(255, 200, 87, 0.22);
+  --shadow-glow-violet: 0 10px 28px -8px rgba(255, 107, 53, 0.28);
+  --header-bg: rgba(9, 9, 11, 0.84);
+  --input-bg: #111114;
+  --code-bg: #0c0c0f;
+  --scrollbar-thumb: rgba(161, 161, 170, 0.28);
+  --scrollbar-thumb-hover: rgba(255, 107, 53, 0.6);
 }
 
 [data-theme="light"] {
   color-scheme: light;
 
-  --bg: #fbf6ef;
-  --bg-elevated: #f3ebe0;
-  --surface: rgba(255, 255, 255, 0.88);
+  --bg: #faf7f2;
+  --bg-elevated: #f2ece2;
+  --surface: rgba(255, 255, 255, 0.9);
   --surface-solid: #ffffff;
-  --surface-muted: #f2eafc;
-  --surface-hover: #e9dcf9;
-  --border: rgba(45, 24, 84, 0.13);
-  --border-subtle: rgba(45, 24, 84, 0.08);
-  --border-strong: rgba(214, 102, 0, 0.45);
+  --surface-muted: #f4eee4;
+  --surface-hover: #ebe2d4;
+  --border: rgba(9, 9, 11, 0.11);
+  --border-subtle: rgba(9, 9, 11, 0.07);
+  --border-strong: rgba(255, 107, 53, 0.48);
 
-  --ink: #160d29;
-  --ink-secondary: #372756;
-  --ink-muted: #5a4b75;
+  --ink: #09090b;
+  --ink-secondary: #27272a;
+  --ink-muted: #52525b;
 
-  --accent: #ff8a00;
-  --accent-hover: #e67800;
-  --accent-ink: #0b0717;
-  --accent-soft: rgba(255, 138, 0, 0.15);
-  --accent-text: #a54a00;
+  --accent: #ff6b35;
+  --accent-hover: #e55622;
+  --accent-ink: #09090b;
+  --accent-soft: rgba(255, 107, 53, 0.14);
+  --accent-text: #b83f12;
 
-  --magenta: #d61874;
-  --magenta-soft: rgba(214, 24, 116, 0.1);
-  --magenta-text: #a60f59;
+  --gold: #d99b16;
+  --gold-soft: rgba(255, 200, 87, 0.24);
+  --gold-text: #8c5c00;
 
-  --violet: #6d28d9;
-  --violet-soft: rgba(109, 40, 217, 0.11);
-  --violet-text: #5b21b6;
+  --magenta: #d99b16;
+  --magenta-soft: rgba(255, 200, 87, 0.24);
+  --magenta-text: #8c5c00;
 
-  --success: #4d7c0f;
-  --success-soft: rgba(182, 255, 59, 0.32);
-  --success-text: #2f5209;
+  --violet: #ff6b35;
+  --violet-soft: rgba(255, 200, 87, 0.2);
+  --violet-text: #8c5c00;
 
-  --danger: #c81e45;
-  --danger-soft: rgba(200, 30, 69, 0.11);
-  --danger-text: #9b1235;
+  --success: #15803d;
+  --success-soft: rgba(74, 222, 128, 0.22);
+  --success-text: #14532d;
+
+  --danger: #dc2626;
+  --danger-soft: rgba(239, 68, 68, 0.11);
+  --danger-text: #991b1b;
 
   --warning: #b45309;
-  --warning-soft: rgba(251, 191, 36, 0.22);
-  --warning-text: #853d07;
+  --warning-soft: rgba(255, 200, 87, 0.28);
+  --warning-text: #78350f;
 
-  --mesh-1: rgba(124, 58, 237, 0.11);
-  --mesh-2: rgba(255, 46, 147, 0.08);
-  --mesh-3: rgba(255, 138, 0, 0.13);
+  --mesh-1: rgba(255, 107, 53, 0.1);
+  --mesh-2: rgba(255, 200, 87, 0.12);
+  --mesh-3: rgba(255, 107, 53, 0.06);
 
-  --shadow-card: 0 12px 32px -18px rgba(22, 13, 41, 0.18), 0 0 0 1px rgba(45, 24, 84, 0.08);
-  --shadow-card-hover: 0 16px 38px -18px rgba(109, 40, 217, 0.26), 0 0 0 1px rgba(255, 138, 0, 0.35);
-  --shadow-glow: 0 10px 26px -6px rgba(255, 138, 0, 0.45), 0 6px 16px -8px rgba(255, 46, 147, 0.25);
-  --shadow-glow-violet: 0 10px 26px -8px rgba(109, 40, 217, 0.28);
-  --header-bg: rgba(251, 246, 239, 0.86);
+  --shadow-card: 0 12px 32px -18px rgba(9, 9, 11, 0.14), 0 0 0 1px rgba(9, 9, 11, 0.07);
+  --shadow-card-hover: 0 16px 38px -18px rgba(9, 9, 11, 0.2), 0 0 0 1px rgba(255, 107, 53, 0.35);
+  --shadow-glow: 0 10px 26px -6px rgba(255, 107, 53, 0.38), 0 4px 14px -6px rgba(255, 200, 87, 0.24);
+  --shadow-glow-violet: 0 10px 26px -8px rgba(255, 107, 53, 0.2);
+  --header-bg: rgba(250, 247, 242, 0.88);
   --input-bg: #ffffff;
-  --code-bg: #180f2d;
-  --scrollbar-thumb: rgba(109, 40, 217, 0.22);
-  --scrollbar-thumb-hover: rgba(214, 102, 0, 0.55);
+  --code-bg: #151515;
+  --scrollbar-thumb: rgba(82, 82, 91, 0.25);
+  --scrollbar-thumb-hover: rgba(255, 107, 53, 0.55);
 }
 
 * {
@@ -144,7 +153,7 @@ html,
 body {
   background-color: var(--bg);
   color: var(--ink);
-  font-family: var(--font-sans), "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans), "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
   max-width: 100%;
@@ -152,7 +161,7 @@ body {
 }
 
 .font-display {
-  font-family: var(--font-display), "Bricolage Grotesque", var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-display), "Space Grotesk", var(--font-sans), system-ui, sans-serif;
 }
 
 /* Gradient mesh backdrop (GPU-friendly fixed radial layers) */
@@ -212,11 +221,11 @@ body {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* Neon primary CTA & secondary controls */
+/* Warm luxury primary CTA & secondary controls */
 .btn-primary {
-  background: linear-gradient(120deg, #ff8a00 0%, #ffa726 52%, #ff5c8a 125%);
-  color: #0b0717;
-  font-weight: 800;
+  background: linear-gradient(125deg, #ff6b35 0%, #ff8a47 52%, #ffc857 125%);
+  color: #09090b;
+  font-weight: 700;
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-glow);
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
@@ -227,7 +236,7 @@ body {
   .btn-primary:hover:not(:disabled) {
     transform: translateY(-1px);
     filter: brightness(1.06);
-    box-shadow: 0 0 32px -2px rgba(255, 138, 0, 0.65), 0 0 18px -2px rgba(255, 46, 147, 0.45);
+    box-shadow: 0 12px 30px -4px rgba(255, 107, 53, 0.58), 0 4px 16px -4px rgba(255, 200, 87, 0.34);
   }
   .btn-secondary:hover:not(:disabled) {
     background: var(--surface-hover);
@@ -240,7 +249,7 @@ body {
   .btn-shimmer:hover:not(:disabled) {
     transform: translateY(-1px);
     filter: brightness(1.06);
-    box-shadow: 0 0 32px -2px rgba(255, 138, 0, 0.65), 0 0 18px -2px rgba(255, 46, 147, 0.42);
+    box-shadow: 0 0 32px -2px rgba(255, 107, 53, 0.55), 0 0 18px -2px rgba(255, 200, 87, 0.38);
   }
   .card-hover:hover {
     transform: translateY(-2px);
@@ -281,8 +290,8 @@ body {
 }
 
 .btn-shimmer {
-  background: linear-gradient(120deg, #ff8a00 0%, #ffad33 50%, #ff5c8a 120%);
-  color: #0b0717;
+  background: linear-gradient(120deg, #ff6b35 0%, #ff9e44 55%, #ffc857 115%);
+  color: #09090b;
   box-shadow: var(--shadow-glow);
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
               box-shadow 0.22s ease,

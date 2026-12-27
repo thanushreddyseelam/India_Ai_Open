@@ -1,18 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
+import { Space_Grotesk, Inter } from "next/font/google";
 import "./globals.css";
 import { AppProvider } from "@/components/AppProvider";
 import { Navbar } from "@/components/Navbar";
 import { MotionRoot } from "@/components/MotionPrimitives";
+import { MidnightIntro } from "@/components/MidnightIntro";
 
-const bricolage = Bricolage_Grotesque({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["500", "600", "700"],
   variable: "--font-display",
   display: "swap",
 });
 
-const jakarta = Plus_Jakarta_Sans({
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-sans",
@@ -24,7 +25,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
-  themeColor: "#0B0717",
+  themeColor: "#09090B",
 };
 
 export const metadata: Metadata = {
@@ -58,7 +59,7 @@ export default function RootLayout({
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${bricolage.variable} ${jakarta.variable}`}
+      className={`${spaceGrotesk.variable} ${inter.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
@@ -67,6 +68,7 @@ export default function RootLayout({
         <div className="bazaar-mesh" aria-hidden="true" />
         <AppProvider>
           <MotionRoot>
+            <MidnightIntro />
             <Navbar />
             <main className="flex-1 flex flex-col pb-24 sm:pb-0">{children}</main>
           </MotionRoot>

@@ -83,9 +83,20 @@ export function ProfileClient() {
 
   if (loadingAuth) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center py-20 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-[var(--accent)]" />
-        <p className="text-xs font-semibold text-[var(--ink-muted)]">Loading profile...</p>
+      <div className="grid lg:grid-cols-12 gap-6" aria-label="Loading profile">
+        <div className="lg:col-span-7 glass-card rounded-[var(--radius-xl)] p-6 space-y-4">
+          <div className="h-6 w-1/3 rounded-md skeleton-shimmer" />
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="h-11 rounded-xl skeleton-shimmer" />
+            <div className="h-11 rounded-xl skeleton-shimmer" />
+          </div>
+          <div className="h-24 w-full rounded-xl skeleton-shimmer" />
+          <div className="h-11 w-40 rounded-xl skeleton-shimmer" />
+        </div>
+        <div className="lg:col-span-5 glass-card rounded-[var(--radius-xl)] p-6 space-y-4">
+          <div className="h-5 w-1/2 rounded-md skeleton-shimmer" />
+          <div className="h-20 w-full rounded-xl skeleton-shimmer" />
+        </div>
       </div>
     );
   }
@@ -360,7 +371,7 @@ export function ProfileClient() {
                 </button>
                 {mcpToken && (
                   <div className="flex items-center gap-2">
-                    <code className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[var(--code-bg)] border border-[var(--border)] text-[#B6FF3B] text-xs font-mono truncate">
+                    <code className="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-[var(--code-bg)] border border-[var(--border)] text-[var(--success-text)] text-xs font-mono truncate">
                       {mcpToken}
                     </code>
                     <button

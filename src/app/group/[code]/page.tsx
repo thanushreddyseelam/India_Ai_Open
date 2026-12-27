@@ -110,20 +110,47 @@ export default function GroupOrderPage() {
 
   if (loading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center py-20 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-[var(--accent)]" />
-        <p className="text-xs font-semibold text-[var(--ink-muted)]">Loading group cart...</p>
+      <div className="max-w-5xl mx-auto w-full px-4 sm:px-6 py-8 grid lg:grid-cols-12 gap-6" aria-label="Loading group cart">
+        <div className="lg:col-span-7 space-y-4">
+          <div className="glass-card rounded-[var(--radius-lg)] p-5 space-y-3">
+            <div className="h-5 w-32 rounded-full skeleton-shimmer" />
+            <div className="h-7 w-2/3 rounded-md skeleton-shimmer" />
+            <div className="h-4 w-1/2 rounded-md skeleton-shimmer" />
+          </div>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="glass-card rounded-xl p-4 flex justify-between gap-3">
+              <div className="space-y-2 flex-1">
+                <div className="h-4 w-1/2 rounded-md skeleton-shimmer" />
+                <div className="h-3 w-1/3 rounded-md skeleton-shimmer" />
+              </div>
+              <div className="h-9 w-16 rounded-xl skeleton-shimmer" />
+            </div>
+          ))}
+        </div>
+        <div className="lg:col-span-5">
+          <div className="glass-card rounded-[var(--radius-lg)] p-5 space-y-3">
+            <div className="h-5 w-1/3 rounded-md skeleton-shimmer" />
+            <div className="h-16 w-full rounded-xl skeleton-shimmer" />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (error || !data || !data.restaurant) {
     return (
-      <div className="max-w-lg mx-auto py-16 px-4 text-center space-y-3">
+      <div className="max-w-lg mx-auto py-16 px-4 text-center space-y-4">
         <AlertCircle className="w-10 h-10 text-[var(--danger-text)] mx-auto" />
         <h1 className="font-display text-xl font-extrabold text-[var(--ink)]">
           {error || "Group order link not found"}
         </h1>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="btn-secondary inline-flex items-center gap-2 px-4 py-2.5 min-h-[42px] text-xs font-bold cursor-pointer"
+        >
+          Try again
+        </button>
       </div>
     );
   }
@@ -222,7 +249,7 @@ export default function GroupOrderPage() {
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         transition={{ type: "spring", stiffness: 520, damping: 16 }}
-                        className="w-7 h-7 rounded-full bg-gradient-to-br from-[#7C3AED] to-[#FF2E93] flex items-center justify-center text-[11px] font-extrabold text-white shrink-0 shadow-[var(--shadow-glow-violet)]"
+                        className="w-7 h-7 rounded-full bg-gradient-to-br from-[#FF6B35] to-[#FFC857] flex items-center justify-center text-[11px] font-extrabold text-[#09090B] shrink-0 shadow-[var(--shadow-glow)]"
                       >
                         {it.memberName.slice(0, 1).toUpperCase()}
                       </motion.div>
