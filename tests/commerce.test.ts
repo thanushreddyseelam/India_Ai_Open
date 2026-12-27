@@ -2,6 +2,7 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { beforeAll, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { createEvalUser, type SafeUser } from "@/lib/auth";
 import {
