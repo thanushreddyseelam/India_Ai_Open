@@ -293,49 +293,148 @@ export async function runGenieAgent(
             tool_choice: "auto",
             temperature: 0.2,
             max_tokens: 900,
+            stream: true,
+            ...(llm.provider === "openai" || llm.provider === "groq"
+              ? { stream_options: { include_usage: true } }
+              : {}),
           }),
         });
         if ((response.status !== 429 && response.status !== 503) || attempt === 2) break;
-        const waitMs = 3000 * (attempt + 1);
+        const retryAfterSec = Number(response.headers.get("retry-after"));
+        const waitMs =
+          Number.isFinite(retryAfterSec) && retryAfterSec > 0
+            ? Math.min(retryAfterSec * 1000, 10000)
+            : 2500 * (attempt + 1);
         await new Promise((r) => setTimeout(r, waitMs));
       }
 
       if (!response || !response.ok) {
         const status = response?.status ?? 0;
+        if (status === 429) {
+          throw new Error(
+            "Genie is receiving a lot of requests right now (rate limit). Please wait a few seconds and try again."
+          );
+        }
+        if (status === 503) {
+          throw new Error(
+            "Genie's AI service is temporarily busy. Please try again in a moment."
+          );
+        }
         const errBody = response ? await response.text().catch(() => "") : "";
-        throw new Error(`LLM API (${llm.provider}/${llm.model}) error ${status}: ${errBody.slice(0, 300)}`);
+        throw new Error(`Genie couldn't reach the AI service (${status}). ${errBody.slice(0, 160)}`);
       }
 
-      const data = (await response.json()) as {
-        choices?: {
-          message?: {
-            role?: string;
-            content?: string | null;
-            tool_calls?: {
-              id: string;
-              type: "function";
-              function: { name: string; arguments: string };
-            }[];
-          };
-        }[];
-        usage?: { prompt_tokens?: number; completion_tokens?: number };
-      };
+      const contentType = response.headers.get("content-type") || "";
+      let stepContent = "";
+      const toolCallsByIndex = new Map<
+        number,
+        { id: string; type: "function"; function: { name: string; arguments: string } }
+      >();
+      let stepUsage: { prompt_tokens?: number; completion_tokens?: number } | undefined;
 
-      promptTokens += data.usage?.prompt_tokens ?? 0;
-      completionTokens += data.usage?.completion_tokens ?? 0;
+      if (contentType.includes("text/event-stream") && response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let sseBuffer = "";
 
-      const assistantMsg = data.choices?.[0]?.message;
-      if (!assistantMsg) break;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          sseBuffer += decoder.decode(value, { stream: true });
+          const lines = sseBuffer.split("\n");
+          sseBuffer = lines.pop() ?? "";
 
-      const requestedTools = assistantMsg.tool_calls ?? [];
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+            try {
+              const chunk = JSON.parse(payload) as {
+                choices?: {
+                  delta?: {
+                    content?: string | null;
+                    tool_calls?: {
+                      index?: number;
+                      id?: string;
+                      type?: "function";
+                      function?: { name?: string; arguments?: string };
+                    }[];
+                  };
+                }[];
+                usage?: { prompt_tokens?: number; completion_tokens?: number };
+              };
+              if (chunk.usage) {
+                stepUsage = chunk.usage;
+              }
+              const delta = chunk.choices?.[0]?.delta;
+              if (!delta) continue;
+              if (typeof delta.content === "string" && delta.content.length > 0) {
+                stepContent += delta.content;
+                callbacks.onDelta?.(delta.content);
+              }
+              if (Array.isArray(delta.tool_calls)) {
+                for (const tcDelta of delta.tool_calls) {
+                  const idx = tcDelta.index ?? 0;
+                  const existing = toolCallsByIndex.get(idx) ?? {
+                    id: tcDelta.id || `tc_${step}_${idx}`,
+                    type: "function" as const,
+                    function: { name: "", arguments: "" },
+                  };
+                  if (tcDelta.id) existing.id = tcDelta.id;
+                  if (tcDelta.function?.name) existing.function.name += tcDelta.function.name;
+                  if (tcDelta.function?.arguments) {
+                    existing.function.arguments += tcDelta.function.arguments;
+                  }
+                  toolCallsByIndex.set(idx, existing);
+                }
+              }
+            } catch {
+              // Ignore malformed SSE keepalive/partial chunks
+            }
+          }
+        }
+      } else {
+        const data = (await response.json()) as {
+          choices?: {
+            message?: {
+              content?: string | null;
+              tool_calls?: {
+                id: string;
+                type: "function";
+                function: { name: string; arguments: string };
+              }[];
+            };
+          }[];
+          usage?: { prompt_tokens?: number; completion_tokens?: number };
+        };
+        stepUsage = data.usage;
+        const msg = data.choices?.[0]?.message;
+        if (msg?.content) {
+          stepContent = msg.content;
+          callbacks.onDelta?.(stepContent);
+        }
+        for (let i = 0; i < (msg?.tool_calls?.length ?? 0); i++) {
+          toolCallsByIndex.set(i, msg!.tool_calls![i]);
+        }
+      }
+
+      promptTokens += stepUsage?.prompt_tokens ?? Math.ceil(JSON.stringify(messages).length / 12);
+      completionTokens += stepUsage?.completion_tokens ?? Math.ceil(stepContent.length / 4);
+
+      const requestedTools = [...toolCallsByIndex.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([, tc]) => tc)
+        .filter((tc) => tc.function.name.length > 0);
+
       if (requestedTools.length === 0) {
-        finalReply = assistantMsg.content?.trim() || "";
+        finalReply = stepContent.trim();
         break;
       }
 
       messages.push({
         role: "assistant",
-        content: assistantMsg.content ?? null,
+        content: stepContent || null,
         tool_calls: requestedTools,
       });
 
@@ -526,19 +625,7 @@ export async function runGenieAgent(
       } else {
         finalReply = "I've updated things for you! Let me know what you'd like to do next.";
       }
-    }
-
-    // Stream reply deltas cleanly for responsive UX (G1)
-    if (callbacks.onDelta && finalReply) {
-      const words = finalReply.split(/(\s+)/);
-      let chunk = "";
-      for (let i = 0; i < words.length; i++) {
-        chunk += words[i];
-        if (chunk.length >= 18 || i === words.length - 1) {
-          callbacks.onDelta(chunk);
-          chunk = "";
-        }
-      }
+      callbacks.onDelta?.(finalReply);
     }
 
     const finalCart = (await viewCart(user)) as unknown as Record<string, unknown>;
