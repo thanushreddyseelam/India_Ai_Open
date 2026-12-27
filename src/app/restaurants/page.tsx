@@ -816,7 +816,7 @@ export default function RestaurantsPage() {
             </div>
 
             {drawerAlert && (
-              <div className="mx-4 mt-3 shrink-0 space-y-2">
+              <div className="mx-4 mt-3 pb-2 shrink-0 space-y-2">
                 {drawerAlert.type === "ok" ? (
                   <div className="px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-start gap-2 bg-[var(--success-soft)] text-[var(--success-text)] border-[var(--success)]/40">
                     <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
@@ -953,52 +953,68 @@ export default function RestaurantsPage() {
                       )}
                     </div>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {d.safeForUser && (
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1.5">
+                        {d.safeForUser && (
+                          <button
+                            type="button"
+                            aria-label={isFav ? `Remove ${d.name} from favourites` : `Save ${d.name} to favourites`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleFavorite(d, selectedRest);
+                            }}
+                            className={`p-2 min-w-[38px] min-h-[38px] rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+                              isFav
+                                ? "border-[var(--gold)]/50 bg-[var(--gold-soft)] text-[var(--gold)]"
+                                : "border-[var(--border)] bg-[var(--surface-solid)] text-[var(--ink-muted)] hover:text-[var(--gold)]"
+                            }`}
+                          >
+                            <Heart className={`w-4 h-4 ${isFav ? "fill-current" : ""}`} />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          aria-label={isFav ? `Remove ${d.name} from favourites` : `Save ${d.name} to favourites`}
+                          disabled={addingDishId === d.id}
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleToggleFavorite(d, selectedRest);
+                            setRawRecent(recordRecentDish(toStoredDish(d, selectedRest)));
+                            void addDish(d.id, d.name, e.currentTarget);
                           }}
-                          className={`p-2 min-w-[38px] min-h-[38px] rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
-                            isFav
-                              ? "border-[var(--gold)]/50 bg-[var(--gold-soft)] text-[var(--gold)]"
-                              : "border-[var(--border)] bg-[var(--surface-solid)] text-[var(--ink-muted)] hover:text-[var(--gold)]"
+                          className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer btn-tactile disabled:opacity-50 ${
+                            d.safeForUser && selectedRest.isOpen
+                              ? "btn-primary"
+                              : "bg-[var(--surface-solid)] text-[var(--danger-text)] border border-[var(--danger)]/45"
                           }`}
                         >
-                          <Heart className={`w-4 h-4 ${isFav ? "fill-current" : ""}`} />
+                          {addingDishId === d.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : d.safeForUser && selectedRest.isOpen ? (
+                            <>
+                              <Plus className="w-3.5 h-3.5" />
+                              Add
+                            </>
+                          ) : (
+                            <>
+                              <ShieldBan className="w-3.5 h-3.5" />
+                              Blocked
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      {!d.safeForUser && selectedRest.isOpen && (
+                        <button
+                          type="button"
+                          disabled={addingDishId === d.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setRawRecent(recordRecentDish(toStoredDish(d, selectedRest)));
+                            void addDish(d.id, d.name, e.currentTarget, { overrideSafety: true });
+                          }}
+                          className="px-2.5 py-1.5 min-h-[32px] rounded-xl text-[11px] font-bold bg-[var(--warning-soft)] text-[var(--warning-text)] border border-[var(--warning)]/45 hover:brightness-110 cursor-pointer btn-tactile disabled:opacity-50"
+                        >
+                          Add anyway
                         </button>
                       )}
-                      <button
-                        type="button"
-                        disabled={addingDishId === d.id}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setRawRecent(recordRecentDish(toStoredDish(d, selectedRest)));
-                          void addDish(d.id, d.name, e.currentTarget);
-                        }}
-                        className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer btn-tactile disabled:opacity-50 ${
-                          d.safeForUser && selectedRest.isOpen
-                            ? "btn-primary"
-                            : "bg-[var(--surface-solid)] text-[var(--danger-text)] border border-[var(--danger)]/45"
-                        }`}
-                      >
-                        {addingDishId === d.id ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : d.safeForUser && selectedRest.isOpen ? (
-                          <>
-                            <Plus className="w-3.5 h-3.5" />
-                            Add
-                          </>
-                        ) : (
-                          <>
-                            <ShieldBan className="w-3.5 h-3.5" />
-                            Blocked
-                          </>
-                        )}
-                      </button>
                     </div>
                   </div>
                   );
