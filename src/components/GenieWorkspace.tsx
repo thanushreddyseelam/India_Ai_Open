@@ -914,6 +914,8 @@ export function GenieWorkspace() {
     "spicy veg khana ₹300 ke andar",
   ];
 
+  const blockedCartItems = (cart?.items ?? []).filter((i) => i.safetyOverride || !i.safe);
+
   return (
     <div className="max-w-[1600px] mx-auto w-full px-2.5 sm:px-4 lg:px-6 py-2.5 sm:py-4 flex flex-col md:grid md:grid-cols-12 gap-3 lg:gap-4 flex-1 min-w-0">
       {/* Phone / Tablet compact action bar for Quick Prompts & Cart Bottom Sheet */}
@@ -1150,6 +1152,46 @@ export function GenieWorkspace() {
                   . Try edits like <em>“make it two”</em> or Hinglish like <em>“haan kar do”</em>.
                 </p>
               </div>
+              {blockedCartItems.length > 0 && (
+                <div className="w-full max-w-md rounded-2xl border border-[var(--warning)]/45 bg-[var(--warning-soft)] p-3.5 text-left space-y-2.5">
+                  <div className="flex items-start gap-2 text-xs text-[var(--warning-text)] font-semibold">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      Your cart has blocked item(s):{" "}
+                      <strong className="text-[var(--ink)]">
+                        {blockedCartItems.map((i) => i.name).join(", ")}
+                      </strong>
+                      . Would you like to keep them (add anyway) or remove them?
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      disabled={sending}
+                      onClick={() =>
+                        void sendMessage(
+                          `Keep ${blockedCartItems.map((i) => i.name).join(", ")} (add anyway) and preview my order`
+                        )
+                      }
+                      className="btn-primary px-3 py-1.5 min-h-[36px] text-xs cursor-pointer"
+                    >
+                      Keep &amp; Preview
+                    </button>
+                    <button
+                      type="button"
+                      disabled={sending}
+                      onClick={() =>
+                        void sendMessage(
+                          `Remove ${blockedCartItems.map((i) => i.name).join(", ")} from my cart`
+                        )
+                      }
+                      className="btn-secondary px-3 py-1.5 min-h-[36px] text-xs font-bold text-[var(--danger-text)] cursor-pointer"
+                    >
+                      Remove blocked item
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="flex flex-wrap justify-center gap-2 max-w-lg">
                 {["I have ₹200", "Spicy vegetarian food", "Combo for two under ₹500"].map((p) => (
                   <button
@@ -1304,6 +1346,43 @@ export function GenieWorkspace() {
           ))}
           <div ref={bottomRef} />
         </div>
+
+        {blockedCartItems.length > 0 && messages.length > 0 && (
+          <div className="px-3.5 py-2 border-t border-[var(--warning)]/35 bg-[var(--warning-soft)] flex items-center justify-between gap-2 flex-wrap text-xs">
+            <div className="flex items-center gap-2 text-[var(--warning-text)] font-semibold min-w-0">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">
+                Blocked in cart: {blockedCartItems.map((i) => i.name).join(", ")}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() =>
+                  void sendMessage(
+                    `Keep ${blockedCartItems.map((i) => i.name).join(", ")} (add anyway)`
+                  )
+                }
+                className="px-2.5 py-1 rounded-lg bg-[var(--surface-solid)] border border-[var(--warning)]/45 text-[11px] font-bold text-[var(--warning-text)] cursor-pointer"
+              >
+                Keep anyway
+              </button>
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() =>
+                  void sendMessage(
+                    `Remove ${blockedCartItems.map((i) => i.name).join(", ")} from my cart`
+                  )
+                }
+                className="px-2.5 py-1 rounded-lg bg-[var(--surface-solid)] border border-[var(--danger)]/45 text-[11px] font-bold text-[var(--danger-text)] cursor-pointer"
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        )}
 
         {(voiceActive || voiceNotice) && (
           <div className="px-3.5 py-2 border-t border-[var(--border-subtle)] bg-[var(--surface-solid)] flex items-center justify-between gap-2 text-xs">

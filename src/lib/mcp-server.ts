@@ -212,7 +212,7 @@ export function createTwiggyMcpServer(user: SafeUser): McpServer {
     "add_to_cart",
     {
       description:
-        "Add a dish (by dish_id, e.g., D0001) to the authenticated user's cart. Strictly enforced in code: rejects closed restaurants, diet violations (veg/jain/eggetarian), allergen conflicts (with safe alternatives), and mixing restaurants.",
+        "Add a dish (by dish_id, e.g., D0001) to the authenticated user's cart. Strictly enforced in code: rejects closed restaurants, diet violations (veg/jain/eggetarian), allergen conflicts (with safe alternatives), and mixing restaurants unless explicit override_safety=true is confirmed by the user.",
       inputSchema: {
         dish_id: z.string().min(1).describe("Dish ID, e.g., D0001."),
         quantity: z.number().int().min(1).max(50).optional().default(1).describe("Quantity to add (1–50)."),
@@ -221,6 +221,11 @@ export function createTwiggyMcpServer(user: SafeUser): McpServer {
           .optional()
           .default(false)
           .describe("Set true ONLY if the user agreed to clear their current cart from another restaurant."),
+        override_safety: z
+          .boolean()
+          .optional()
+          .default(false)
+          .describe("Set true ONLY when the user explicitly confirms adding a diet/allergen-blocked dish anyway as a personal override."),
       },
       outputSchema: {
         restaurant: z.any().nullable(),
@@ -247,6 +252,7 @@ export function createTwiggyMcpServer(user: SafeUser): McpServer {
       try {
         const cart = await addToCart(user, args.dish_id, args.quantity, "you", {
           replaceRestaurant: args.replace_restaurant,
+          overrideSafety: args.override_safety,
         });
         return okTool(
           cart as unknown as Record<string, unknown>,
