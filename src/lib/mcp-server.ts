@@ -324,6 +324,7 @@ export function createTwiggyMcpServer(user: SafeUser): McpServer {
         exceeds_budget: z.boolean(),
         requires_high_value_confirmation: z.boolean(),
         high_value_threshold: z.number(),
+        safety_passport: z.any().optional(),
         warnings: z.array(z.string()),
         next_step: z.string(),
       },
