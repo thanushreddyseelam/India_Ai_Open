@@ -29,8 +29,8 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadOrders = async () => {
-    setLoading(true);
+  const loadOrders = async (silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const res = await fetch("/api/orders", { cache: "no-store" });
@@ -38,9 +38,11 @@ export default function OrdersPage() {
       const data = await res.json();
       setOrders(data.orders ?? []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load orders.");
+      if (!silent) {
+        setError(err instanceof Error ? err.message : "Failed to load orders.");
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -49,8 +51,8 @@ export default function OrdersPage() {
       setLoading(false);
       return;
     }
-    void loadOrders();
-    const timer = setInterval(() => void loadOrders(), 8000);
+    void loadOrders(false);
+    const timer = setInterval(() => void loadOrders(true), 8000);
     return () => clearInterval(timer);
   }, [user]);
 

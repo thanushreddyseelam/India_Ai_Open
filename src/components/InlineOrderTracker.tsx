@@ -27,8 +27,23 @@ export function InlineOrderTracker({
   const [live, setLive] = useState(false);
 
   useEffect(() => {
+    if (initialOrder?.status === "DELIVERED" || initialOrder?.status === "CANCELLED") {
+      return;
+    }
     let closedByUs = false;
     let es: EventSource | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const closeStream = () => {
+      closedByUs = true;
+      setLive(false);
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      es?.close();
+      es = null;
+    };
 
     const connect = () => {
       if (closedByUs) return;
@@ -39,16 +54,14 @@ export function InlineOrderTracker({
           const data = JSON.parse((e as MessageEvent).data) as TrackedOrder;
           setOrder(data);
           if (data.status === "DELIVERED" || data.status === "CANCELLED") {
-            closedByUs = true;
-            setLive(false);
-            es?.close();
+            closeStream();
           }
         } catch {}
       });
       es.addEventListener("reconnect", () => {
         es?.close();
         if (!closedByUs) {
-          setTimeout(connect, 1000);
+          reconnectTimer = setTimeout(connect, 1000);
         }
       });
       es.onerror = () => {
@@ -58,11 +71,14 @@ export function InlineOrderTracker({
     };
 
     connect();
+    window.addEventListener("pagehide", closeStream);
+    window.addEventListener("beforeunload", closeStream);
     return () => {
-      closedByUs = true;
-      es?.close();
+      window.removeEventListener("pagehide", closeStream);
+      window.removeEventListener("beforeunload", closeStream);
+      closeStream();
     };
-  }, [orderId]);
+  }, [orderId, initialOrder?.status]);
 
   const advance = async () => {
     const res = await fetch(`/api/orders/${orderId}/advance`, { method: "POST" });

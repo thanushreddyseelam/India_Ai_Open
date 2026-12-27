@@ -20,9 +20,20 @@ export async function GET() {
     const restaurants = getCnt(rCount);
     const dishes = getCnt(dCount);
     const llm = resolveLlmConfig();
+    const dbUrl = process.env.DATABASE_URL?.trim();
+    let dbHostRegionMismatch = false;
+    if (dbUrl) {
+      try {
+        const host = new URL(dbUrl).hostname;
+        // vercel.json targets bom1 (Mumbai / ap-south-1); flag other regions (e.g. eu-west-2, us-east-1)
+        dbHostRegionMismatch = /\b(eu-|us-|ap-northeast|ap-southeast|ca-|sa-)/.test(host);
+      } catch {}
+    }
     return NextResponse.json({
       status: "ok",
-      database: process.env.DATABASE_URL ? "postgres" : "local-pglite",
+      database: dbUrl ? "postgres" : "local-pglite",
+      targetRegion: "bom1",
+      dbHostRegionMismatch,
       catalog: { restaurants, dishes },
       mcpEndpoint: "/mcp",
       evalTokenEndpoint: "/api/eval/token",
