@@ -65,6 +65,7 @@ export function Navbar() {
                 <Link
                   key={href}
                   href={href}
+                  prefetch
                   aria-label={label}
                   aria-current={active ? "page" : undefined}
                   title={label}

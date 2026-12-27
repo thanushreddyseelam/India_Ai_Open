@@ -87,6 +87,7 @@ export default function RestaurantsPage() {
   const [menuError, setMenuError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [drawerAlert, setDrawerAlert] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [addingDishId, setAddingDishId] = useState<string | null>(null);
   const [canHover, setCanHover] = useState(false);
 
   useEffect(() => {
@@ -167,24 +168,29 @@ export default function RestaurantsPage() {
       setTimeout(() => setToast(null), 4500);
       return;
     }
-    const res = await fetch("/api/cart/items", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ dishId, quantity: 1 }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      const alert = { type: "err" as const, text: data.error || "Could not add dish." };
-      setToast(alert);
-      setDrawerAlert(alert);
-    } else {
-      triggerFlyToCart(sourceEl ?? null, "🍛");
-      setCart(data);
-      const alert = { type: "ok" as const, text: `Added ${dishName} to cart · Total ₹${data.total}` };
-      setToast(alert);
-      setDrawerAlert(alert);
+    setAddingDishId(dishId);
+    try {
+      const res = await fetch("/api/cart/items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dishId, quantity: 1 }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const alert = { type: "err" as const, text: data.error || "Could not add dish." };
+        setToast(alert);
+        setDrawerAlert(alert);
+      } else {
+        triggerFlyToCart(sourceEl ?? null, "🍛");
+        setCart(data);
+        const alert = { type: "ok" as const, text: `Added ${dishName} to cart · Total ₹${data.total}` };
+        setToast(alert);
+        setDrawerAlert(alert);
+      }
+    } finally {
+      setAddingDishId(null);
+      setTimeout(() => setToast(null), 4500);
     }
-    setTimeout(() => setToast(null), 4500);
   };
 
   const resetFilters = () => {
@@ -596,14 +602,17 @@ export default function RestaurantsPage() {
                     </div>
                     <button
                       type="button"
+                      disabled={addingDishId === d.id}
                       onClick={(e) => void addDish(d.id, d.name, e.currentTarget)}
-                      className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer btn-tactile ${
+                      className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer btn-tactile disabled:opacity-50 ${
                         d.safeForUser && selectedRest.isOpen
                           ? "btn-primary"
                           : "bg-[var(--surface-solid)] text-[var(--danger-text)] border border-[var(--danger)]/45"
                       }`}
                     >
-                      {d.safeForUser && selectedRest.isOpen ? (
+                      {addingDishId === d.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : d.safeForUser && selectedRest.isOpen ? (
                         <>
                           <Plus className="w-3.5 h-3.5" />
                           Add

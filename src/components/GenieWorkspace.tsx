@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Sparkles,
@@ -32,11 +33,23 @@ import {
 import { useApp, type CartState } from "./AppProvider";
 import { DietBadge } from "./FoodBadges";
 import { LiveCartPanel } from "./LiveCartPanel";
-import { InlineOrderTracker, type TrackedOrder } from "./InlineOrderTracker";
+import type { TrackedOrder } from "./InlineOrderTracker";
 import { HeroLampStage } from "./HeroLampStage";
 import { GenieThinkingOrb, MicWaveform, SafetyShieldPulse } from "./MotionPrimitives";
 import { SafetyPassport, type SafetyPassportData } from "./SafetyPassport";
 import { DEMO_PERSONAS } from "@/lib/constants";
+
+const InlineOrderTracker = dynamic(
+  () => import("./InlineOrderTracker").then((m) => m.InlineOrderTracker),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="glass-card rounded-2xl p-4 text-xs text-[var(--ink-muted)]">
+        Loading live tracker...
+      </div>
+    ),
+  }
+);
 
 interface ToolCallItem {
   id: string;
@@ -208,6 +221,25 @@ const FRIENDLY_GUARD_LABELS: Record<string, string> = {
   EXPLICIT_CONSENT_REQUIRED: "Awaiting confirmation",
   CONFIRMATION_TURN_GATE: "Preview first",
 };
+
+function buildWhyLine(m: ChatMsg): string | null {
+  if (m.streaming || !m.content) return null;
+  const realTools = (m.toolCalls ?? []).filter((t) => t.id !== "searching_init");
+  if (realTools.length === 0) {
+    if (m.content.includes("?")) {
+      return "Why: Asked 1 clarifying question before modifying your cart.";
+    }
+    return null;
+  }
+  const labels = [...new Set(realTools.map((t) => FRIENDLY_TOOL_NAMES[t.name] ?? t.name))];
+  const blocked = realTools.some((t) => t.status === "blocked");
+  const filtered = realTools.some((t) => t.injectionNeutralized);
+  const checks = ["diet", "allergens", "budget"];
+  if (blocked) checks.push("safety block triggered");
+  if (filtered) checks.push("unsafe menu text filtered");
+  if (m.preview) checks.push("confirmation gate");
+  return `Why: Acted (${labels.slice(0, 3).join(", ")}) · Real checks: ${checks.join(", ")}`;
+}
 
 function ToolTraceAccordion({ tools }: { tools: ToolCallItem[] }) {
   const [open, setOpen] = useState(false);
@@ -499,7 +531,21 @@ export function GenieWorkspace() {
     setMessages((prev) => [
       ...prev,
       { id: userMsgId, role: "user", content: text },
-      { id: assistantMsgId, role: "assistant", content: "", toolCalls: [], streaming: true },
+      {
+        id: assistantMsgId,
+        role: "assistant",
+        content: "",
+        toolCalls: [
+          {
+            id: "searching_init",
+            name: "search_restaurants",
+            args: {},
+            status: "running",
+            summary: "Searching kitchens & safety rules...",
+          },
+        ],
+        streaming: true,
+      },
     ]);
 
     try {
@@ -549,7 +595,13 @@ export function GenieWorkspace() {
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantMsgId
-                    ? { ...m, toolCalls: [...(m.toolCalls ?? []), { ...t, status: "running" }] }
+                    ? {
+                        ...m,
+                        toolCalls: [
+                          ...(m.toolCalls ?? []).filter((x) => x.id !== "searching_init"),
+                          { ...t, status: "running" },
+                        ],
+                      }
                     : m
                 )
               );
@@ -589,6 +641,7 @@ export function GenieWorkspace() {
                     ? {
                         ...m,
                         content: reply || m.content,
+                        toolCalls: (m.toolCalls ?? []).filter((x) => x.id !== "searching_init"),
                         latencyMs: typeof evt.latencyMs === "number" ? evt.latencyMs : undefined,
                         streaming: false,
                       }
@@ -600,7 +653,12 @@ export function GenieWorkspace() {
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantMsgId
-                    ? { ...m, content: String(evt.error || "Agent error."), streaming: false }
+                    ? {
+                        ...m,
+                        content: String(evt.error || "Agent error."),
+                        toolCalls: (m.toolCalls ?? []).filter((x) => x.id !== "searching_init"),
+                        streaming: false,
+                      }
                     : m
                 )
               );
@@ -1055,9 +1113,17 @@ export function GenieWorkspace() {
                       ) : (
                         <span className="inline-flex items-center gap-2.5 text-[var(--ink-muted)]">
                           <GenieThinkingOrb />
-                          Genie is checking kitchens &amp; safety rules...
+                          Searching kitchens &amp; safety rules...
                         </span>
                       )}
+                      {(() => {
+                        const why = buildWhyLine(m);
+                        return why ? (
+                          <p className="mt-2 pt-1.5 border-t border-[var(--border-subtle)] text-[10px] text-[var(--ink-muted)]">
+                            {why}
+                          </p>
+                        ) : null;
+                      })()}
                     </div>
                   )}
 

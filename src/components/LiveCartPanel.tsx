@@ -19,6 +19,7 @@ import {
 import { useApp } from "./AppProvider";
 import { VegDot } from "./FoodBadges";
 import { BudgetProgressRing, RollingPrice } from "./MotionPrimitives";
+import { computeCartTotals } from "@/lib/guardrails";
 
 export function LiveCartPanel({
   conversationId,
@@ -29,8 +30,9 @@ export function LiveCartPanel({
   onPreviewGenerated?: (preview: Record<string, unknown>) => void;
   onAskGenie?: (text: string) => void;
 }) {
-  const { user, cart, setCart, refreshCart } = useApp();
+  const { user, cart, loadingAuth, setCart, refreshCart } = useApp();
   const [busyDish, setBusyDish] = useState<string | null>(null);
+  const [clearBusy, setClearBusy] = useState(false);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [groupBusy, setGroupBusy] = useState(false);
   const [groupUrl, setGroupUrl] = useState<string | null>(null);
@@ -38,8 +40,35 @@ export function LiveCartPanel({
   const [error, setError] = useState<string | null>(null);
 
   const updateQty = async (dishId: string, quantity: number) => {
+    const prevCart = cart;
     setBusyDish(dishId);
     setError(null);
+
+    if (prevCart) {
+      const nextItems =
+        quantity <= 0
+          ? prevCart.items.filter((i) => i.dishId !== dishId)
+          : prevCart.items.map((i) =>
+              i.dishId === dishId
+                ? { ...i, quantity, lineTotal: i.unitPrice * quantity }
+                : i
+            );
+      const nextSubtotal = nextItems.reduce((s, i) => s + i.lineTotal, 0);
+      const totals = computeCartTotals(nextSubtotal);
+      setCart({
+        ...prevCart,
+        items: nextItems,
+        itemCount: nextItems.reduce((s, i) => s + i.quantity, 0),
+        restaurant: nextItems.length === 0 ? null : prevCart.restaurant,
+        subtotal: totals.subtotal,
+        deliveryFee: totals.deliveryFee,
+        taxes: totals.taxes,
+        total: totals.total,
+        exceedsBudget: totals.total > prevCart.userBudget,
+        requiresHighValueConfirmation: totals.total > 2000,
+      });
+    }
+
     try {
       const res = await fetch(`/api/cart/items/${dishId}`, {
         method: "PATCH",
@@ -50,6 +79,7 @@ export function LiveCartPanel({
       if (!res.ok) throw new Error(data.error || "Failed to update cart");
       setCart(data);
     } catch (e) {
+      if (prevCart) setCart(prevCart);
       setError(e instanceof Error ? e.message : "Error updating cart");
     } finally {
       setBusyDish(null);
@@ -57,9 +87,33 @@ export function LiveCartPanel({
   };
 
   const handleClear = async () => {
+    const prevCart = cart;
+    setClearBusy(true);
     setError(null);
-    const res = await fetch("/api/cart", { method: "DELETE" });
-    if (res.ok) setCart(await res.json());
+    if (prevCart) {
+      setCart({
+        ...prevCart,
+        items: [],
+        itemCount: 0,
+        restaurant: null,
+        subtotal: 0,
+        deliveryFee: 0,
+        taxes: 0,
+        total: 0,
+        exceedsBudget: false,
+        requiresHighValueConfirmation: false,
+      });
+    }
+    try {
+      const res = await fetch("/api/cart", { method: "DELETE" });
+      if (!res.ok) throw new Error("Could not clear cart");
+      setCart(await res.json());
+    } catch (e) {
+      if (prevCart) setCart(prevCart);
+      setError(e instanceof Error ? e.message : "Could not clear cart");
+    } finally {
+      setClearBusy(false);
+    }
   };
 
   const handleSpeakCart = () => {
@@ -121,6 +175,16 @@ export function LiveCartPanel({
     }
   };
 
+  if (loadingAuth) {
+    return (
+      <div className="glass-card rounded-[var(--radius-lg)] p-5 space-y-3 h-fit" aria-label="Loading cart">
+        <div className="h-5 w-1/2 rounded-md skeleton-shimmer" />
+        <div className="h-14 w-full rounded-xl skeleton-shimmer" />
+        <div className="h-10 w-full rounded-xl skeleton-shimmer" />
+      </div>
+    );
+  }
+
   if (!user) {
     return (
       <div className="glass-card rounded-[var(--radius-lg)] p-5 h-fit">
@@ -172,8 +236,9 @@ export function LiveCartPanel({
             </button>
             <button
               type="button"
+              disabled={clearBusy}
               onClick={() => void handleClear()}
-              className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--danger-text)] flex items-center gap-1 transition-colors cursor-pointer min-h-[36px] px-2 rounded-lg"
+              className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--danger-text)] disabled:opacity-40 flex items-center gap-1 transition-colors cursor-pointer min-h-[36px] px-2 rounded-lg"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Clear
