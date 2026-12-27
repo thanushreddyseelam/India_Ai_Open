@@ -157,6 +157,61 @@ CRITICAL SAFETY & UX RULES:
    - Pass smart filters (\`max_price\`, \`max_eta\`, \`spice_min\`, \`spice_max\`, \`query\`, \`cuisine\`, \`limit: 6\`) directly to \`search_restaurants\`. Keep replies concise, scannable, and formatted with clear bullet points and ₹ prices. Never invent dish IDs or prices — only quote what tools return.`;
 }
 
+export interface SafeAlternativeSuggestion {
+  restaurantName: string;
+  dishName: string;
+  price: number;
+}
+
+export function shouldBlockExtraSearch(state: {
+  searchCount: number;
+  sawZeroMatch: boolean;
+}): boolean {
+  return state.sawZeroMatch && state.searchCount >= 2;
+}
+
+export function buildEmptyReplyFallback(input: {
+  user: Pick<SafeUser, "city" | "diet" | "allergens">;
+  orderCreated: Record<string, unknown> | null;
+  preview: Record<string, unknown> | null;
+  finalCart: {
+    restaurant?: { name?: string } | null;
+    items?: { name: string; quantity: number }[];
+    total?: number;
+  };
+  toolCalls: ToolTraceEntry[];
+  sawZeroMatch: boolean;
+  broadSuggestion?: SafeAlternativeSuggestion | null;
+}): string {
+  const { user, orderCreated, preview, finalCart, toolCalls, sawZeroMatch, broadSuggestion } = input;
+  if (orderCreated) {
+    return `Done! Your order **${String(orderCreated.id)}** from **${String(orderCreated.restaurantName)}** (₹${String(orderCreated.total)}) is placed and tracking live below.`;
+  }
+  if (preview) {
+    return `I've prepared your order preview below (₹${String(preview.total)}, ETA ~${String(preview.eta_minutes)} mins). Should I go ahead and place this order?`;
+  }
+  const cartItems = Array.isArray(finalCart.items) ? finalCart.items : [];
+  if (cartItems.length > 0) {
+    const itemList = cartItems.map((i) => `${i.quantity}× ${i.name}`).join(", ");
+    const restName = finalCart.restaurant?.name ? ` from **${finalCart.restaurant.name}**` : "";
+    return `Your cart${restName} currently has **${itemList}** (₹${String(finalCart.total ?? 0)}). Would you like me to prepare an order preview or make any changes?`;
+  }
+  if (sawZeroMatch) {
+    const base = `I couldn't find an exact match in **${user.city}** for all of your constraints (${user.diet}${
+      user.allergens.length > 0 ? `, no ${user.allergens.join(", ")}` : ""
+    }).`;
+    if (broadSuggestion) {
+      return `${base} As a safe alternative, **${broadSuggestion.dishName}** from **${broadSuggestion.restaurantName}** (₹${broadSuggestion.price}) matches your profile—would you like me to add that instead?`;
+    }
+    return `${base} Your cart is empty—would you like to adjust your dish, budget, or filter?`;
+  }
+  const blocked = [...toolCalls].reverse().find((t) => t.status === "blocked");
+  if (blocked) {
+    return `${blocked.summary} Your cart is currently empty.`;
+  }
+  return `Your cart is currently empty. Tell me what dish, cuisine, or budget you'd like in **${user.city}**, and I'll check safe options for you.`;
+}
+
 function summarizeToolResult(name: string, rawText: string, isError: boolean): {
   summary: string;
   guardrailCode?: string;
@@ -212,6 +267,9 @@ export async function runGenieAgent(
   let promptTokens = 0;
   let completionTokens = 0;
   let previewCalledThisTurn = false;
+  let searchCount = 0;
+  let sawZeroMatch = false;
+  let broadSuggestion: SafeAlternativeSuggestion | null = null;
 
   try {
     const [{ tools: mcpTools }, memory, initialCart] = await Promise.all([
@@ -296,7 +354,10 @@ export async function runGenieAgent(
               model: llm.model,
               messages,
               tools: openAiTools,
-              tool_choice: step === maxSteps - 1 ? "none" : "auto",
+              tool_choice:
+                step === maxSteps - 1 || shouldBlockExtraSearch({ searchCount, sawZeroMatch })
+                  ? "none"
+                  : "auto",
               temperature: 0.2,
               max_tokens: 900,
               stream: true,
@@ -474,6 +535,32 @@ export async function runGenieAgent(
         const tStart = Date.now();
         callbacks.onToolStart?.({ id: tc.id, name: toolName, args: parsedArgs });
 
+        // Hard search cap when an earlier search already returned 0 matches (max 2 searches)
+        if (
+          toolName === "search_restaurants" &&
+          shouldBlockExtraSearch({ searchCount, sawZeroMatch })
+        ) {
+          const blockedMsg =
+            "Search cap reached (max 2 searches after a 0-match lookup). Stop searching and tell the user clearly that the requested dish isn't available in their city, offering one safe alternative from the broader results.";
+          const entry: ToolTraceEntry = {
+            id: tc.id,
+            name: toolName,
+            args: parsedArgs,
+            status: "blocked",
+            guardrailCode: "SEARCH_CAP_REACHED",
+            latencyMs: Date.now() - tStart,
+            summary: blockedMsg,
+          };
+          toolCalls.push(entry);
+          callbacks.onToolResult?.(entry);
+          messages.push({
+            role: "tool",
+            tool_call_id: tc.id,
+            content: JSON.stringify({ error: blockedMsg, code: "SEARCH_CAP_REACHED" }),
+          });
+          continue;
+        }
+
         // LAYER 3 DETERMINISTIC TURN-LEVEL GATE for place_order
         if (toolName === "place_order") {
           const userConfirmedNow = isExplicitConfirmation(userMessage);
@@ -608,6 +695,31 @@ export async function runGenieAgent(
           .structuredContent;
 
         if (!isError && structured) {
+          if (toolName === "search_restaurants") {
+            searchCount++;
+            const matched = Number(structured.totalMatched ?? 0);
+            if (matched === 0) {
+              sawZeroMatch = true;
+            } else if (!broadSuggestion && Array.isArray(structured.restaurants)) {
+              for (const r of structured.restaurants as {
+                name?: string;
+                isOpen?: boolean;
+                matchingDishes?: { name?: string; price?: number }[];
+              }[]) {
+                if (r.isOpen !== false && r.matchingDishes && r.matchingDishes.length > 0) {
+                  const firstDish = r.matchingDishes[0];
+                  if (r.name && firstDish?.name && typeof firstDish.price === "number") {
+                    broadSuggestion = {
+                      restaurantName: r.name,
+                      dishName: firstDish.name,
+                      price: firstDish.price,
+                    };
+                    break;
+                  }
+                }
+              }
+            }
+          }
           if (toolName === "preview_order") {
             previewCalledThisTurn = true;
             preview = structured;
@@ -648,20 +760,25 @@ export async function runGenieAgent(
       }
     }
 
+    const finalCart = (await viewCart(user)) as unknown as {
+      restaurant?: { name?: string } | null;
+      items?: { name: string; quantity: number }[];
+      total?: number;
+    };
+
     if (!finalReply) {
-      if (orderCreated) {
-        finalReply = `Done! Your order **${String(orderCreated.id)}** from **${String(orderCreated.restaurantName)}** (₹${String(orderCreated.total)}) is placed and tracking live below.`;
-      } else if (preview) {
-        finalReply = `I've prepared your order preview below (₹${String(preview.total)}, ETA ~${String(preview.eta_minutes)} mins). Should I go ahead and place this order?`;
-      } else {
-        finalReply = `I checked open kitchens in **${user.city}** matching your **${user.diet}** profile${
-          user.allergens.length > 0 ? ` (without ${user.allergens.join(", ")})` : ""
-        }, and couldn't find an exact match for all constraints. Would you like me to suggest a safe alternative nearby?`;
-      }
+      finalReply = buildEmptyReplyFallback({
+        user,
+        orderCreated,
+        preview,
+        finalCart,
+        toolCalls,
+        sawZeroMatch,
+        broadSuggestion,
+      });
       callbacks.onDelta?.(finalReply);
     }
 
-    const finalCart = (await viewCart(user)) as unknown as Record<string, unknown>;
     const estimatedCostUsd = Number(
       (
         (promptTokens / 1000) * llm.costPer1kInput +
