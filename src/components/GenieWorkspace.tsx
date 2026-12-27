@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Sparkles,
   Send,
@@ -26,6 +26,8 @@ import {
   Loader2,
   KeyRound,
   AlertOctagon,
+  ShoppingBag,
+  X,
 } from "lucide-react";
 import { useApp, type CartState } from "./AppProvider";
 import { DietBadge } from "./FoodBadges";
@@ -292,7 +294,7 @@ export function GenieWorkspace() {
   const [demoLoading, setDemoLoading] = useState<string | null>(null);
   const [recentConvs, setRecentConvs] = useState<{ id: string; title: string }[]>([]);
   const [showHistory, setShowHistory] = useState(false);
-  const [mobileTab, setMobileTab] = useState<"chat" | "cart" | "quick">("chat");
+  const [mobileSheet, setMobileSheet] = useState<"none" | "cart" | "quick">("none");
   const bottomRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<{ stop: () => void; abort?: () => void } | null>(null);
   const voiceBaseRef = useRef<string>("");
@@ -750,37 +752,31 @@ export function GenieWorkspace() {
   ];
 
   return (
-    <div className="max-w-[1600px] mx-auto w-full px-2.5 sm:px-4 lg:px-6 py-2.5 sm:py-4 flex flex-col lg:grid lg:grid-cols-12 gap-3 lg:gap-4 flex-1 min-w-0">
-      {/* Mobile / Tablet Segmented Tab Bar */}
-      <div className="lg:hidden glass-card grid grid-cols-3 gap-1 p-1 rounded-2xl shrink-0">
-        {(
-          [
-            { key: "chat", label: "Genie Chat" },
-            { key: "cart", label: cart?.itemCount ? `Cart (${cart.itemCount})` : "Cart" },
-            { key: "quick", label: "Quick & Safety" },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setMobileTab(tab.key)}
-            className={`min-h-[42px] py-2 px-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-              mobileTab === tab.key
-                ? "btn-primary"
-                : "text-[var(--ink-secondary)] hover:bg-[var(--surface-muted)]"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+    <div className="max-w-[1600px] mx-auto w-full px-2.5 sm:px-4 lg:px-6 py-2.5 sm:py-4 flex flex-col md:grid md:grid-cols-12 gap-3 lg:gap-4 flex-1 min-w-0">
+      {/* Phone / Tablet compact action bar for Quick Prompts & Cart Bottom Sheet */}
+      <div className="lg:hidden flex items-center gap-2 shrink-0 md:col-span-12">
+        <button
+          type="button"
+          onClick={() => setMobileSheet("quick")}
+          className="btn-secondary flex-1 min-h-[44px] px-3 py-2 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+        >
+          <ShieldCheck className="w-4 h-4 text-[var(--success-text)] shrink-0" />
+          <span>Safety &amp; Prompts</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobileSheet("cart")}
+          className={`md:hidden flex-1 min-h-[44px] px-3 py-2 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+            cart?.itemCount ? "btn-primary" : "btn-secondary"
+          }`}
+        >
+          <ShoppingBag className="w-4 h-4 shrink-0" />
+          <span>{cart?.itemCount ? `Cart (${cart.itemCount}) · ₹${cart.total}` : "Cart"}</span>
+        </button>
       </div>
 
-      {/* LEFT SIDEBAR: Profile, Memory, Quick Prompts */}
-      <aside
-        className={`${
-          mobileTab === "quick" ? "flex" : "hidden"
-        } lg:flex lg:col-span-3 flex-col gap-3 sm:gap-4 lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto pr-0.5 min-w-0`}
-      >
+      {/* LEFT SIDEBAR: Profile, Memory, Quick Prompts (Desktop lg+) */}
+      <aside className="hidden lg:flex lg:col-span-3 flex-col gap-3 sm:gap-4 lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto pr-0.5 min-w-0">
         <div className="glass-card rounded-[var(--radius-lg)] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">
@@ -822,7 +818,7 @@ export function GenieWorkspace() {
               <button
                 type="button"
                 onClick={() => {
-                  setMobileTab("chat");
+                  setMobileSheet("none");
                   void sendMessage(
                     `Order my usual ${memory.usualDishes[0].dishName} from ${memory.usualDishes[0].restaurantName}`
                   );
@@ -847,7 +843,7 @@ export function GenieWorkspace() {
                 type="button"
                 disabled={sending}
                 onClick={() => {
-                  setMobileTab("chat");
+                  setMobileSheet("none");
                   void sendMessage(p);
                 }}
                 className="btn-secondary w-full text-left px-3 py-2.5 text-[12px] text-[var(--ink-secondary)] font-medium cursor-pointer"
@@ -880,11 +876,7 @@ export function GenieWorkspace() {
       </aside>
 
       {/* CENTER: Streaming Genie Chat */}
-      <section
-        className={`${
-          mobileTab === "chat" ? "flex" : "hidden"
-        } lg:flex lg:col-span-6 glass-card rounded-[var(--radius-lg)] flex-col h-[calc(100dvh-204px)] sm:h-[calc(100dvh-144px)] lg:h-[calc(100vh-100px)] overflow-hidden min-w-0 animate-fade-up`}
-      >
+      <section className="flex md:col-span-7 lg:col-span-6 glass-card rounded-[var(--radius-lg)] flex-col h-[calc(100dvh-204px)] sm:h-[calc(100dvh-160px)] md:h-[calc(100vh-148px)] lg:h-[calc(100vh-100px)] overflow-hidden min-w-0 animate-fade-up">
         <div className="px-3.5 sm:px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-2 bg-[var(--surface-muted)]">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#FF8A00] via-[#FF2E93] to-[#7C3AED] flex items-center justify-center shrink-0 shadow-[var(--shadow-glow)]">
@@ -1168,16 +1160,12 @@ export function GenieWorkspace() {
         </form>
       </section>
 
-      {/* RIGHT: Live Cart Panel */}
-      <aside className={`${mobileTab === "cart" ? "block" : "hidden"} lg:block lg:col-span-3 min-w-0`}>
+      {/* RIGHT: Sticky Live Cart Panel (Tablet 2-col md+ & Laptop lg+) */}
+      <aside className="hidden md:block md:col-span-5 lg:col-span-3 md:sticky md:top-20 md:self-start min-w-0">
         <LiveCartPanel
           conversationId={conversationId}
-          onAskGenie={(t) => {
-            setMobileTab("chat");
-            void sendMessage(t);
-          }}
+          onAskGenie={(t) => void sendMessage(t)}
           onPreviewGenerated={(preview) => {
-            setMobileTab("chat");
             setMessages((prev) => [
               ...prev,
               {
@@ -1191,6 +1179,119 @@ export function GenieWorkspace() {
           }}
         />
       </aside>
+
+      {/* Phone/Tablet Bottom Sheet for Cart & Quick Prompts */}
+      <AnimatePresence>
+        {mobileSheet !== "none" && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setMobileSheet("none");
+            }}
+            className="lg:hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end justify-center"
+          >
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 360, damping: 32 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={mobileSheet === "cart" ? "Live Cart" : "Safety and Quick Prompts"}
+              className="w-full max-w-xl max-h-[86dvh] bg-[var(--bg-elevated)] border-t border-[var(--border)] rounded-t-3xl flex flex-col overflow-hidden pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-[var(--border)] bg-[var(--surface-muted)]">
+                <div className="flex items-center gap-2">
+                  <span className="w-8 h-1 rounded-full bg-[var(--border-strong)] mr-1" aria-hidden="true" />
+                  <h2 className="font-display text-sm font-extrabold text-[var(--ink)]">
+                    {mobileSheet === "cart" ? "Your Cart" : "Safety Profile & Prompts"}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileSheet("none")}
+                  aria-label="Close sheet"
+                  className="btn-secondary min-w-[44px] min-h-[44px] p-2 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+                {mobileSheet === "cart" ? (
+                  <LiveCartPanel
+                    conversationId={conversationId}
+                    onAskGenie={(t) => {
+                      setMobileSheet("none");
+                      void sendMessage(t);
+                    }}
+                    onPreviewGenerated={(preview) => {
+                      setMobileSheet("none");
+                      setMessages((prev) => [
+                        ...prev,
+                        {
+                          id: `prev_${Date.now()}`,
+                          role: "assistant",
+                          content:
+                            "Here's your fresh order preview. Say **yes** or click confirm below to place it!",
+                          preview: preview as unknown as PreviewCardData,
+                        },
+                      ]);
+                    }}
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    <div className="glass-card rounded-2xl p-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--ink-muted)]">
+                          Active Profile
+                        </span>
+                        <Link
+                          href="/profile"
+                          onClick={() => setMobileSheet("none")}
+                          className="text-xs font-bold text-[var(--accent-text)]"
+                        >
+                          Edit
+                        </Link>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <DietBadge diet={user.diet} />
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface-muted)] border border-[var(--border)]">
+                          {user.city}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--surface-muted)] border border-[var(--border)]">
+                          ₹{user.budget} budget
+                        </span>
+                      </div>
+                      {user.allergens.length > 0 && (
+                        <div className="rounded-xl bg-[var(--danger-soft)] border border-[var(--danger)]/35 px-3 py-2 text-xs text-[var(--danger-text)] font-semibold capitalize">
+                          Blocked: {user.allergens.map((a) => a.replace("_", " ")).join(", ")}
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      {quickPrompts.map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => {
+                            setMobileSheet("none");
+                            void sendMessage(p);
+                          }}
+                          className="btn-secondary w-full text-left px-3.5 py-3 min-h-[44px] text-xs font-semibold cursor-pointer"
+                        >
+                          “{p}”
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -30,7 +30,7 @@ export function ThemeToggle() {
       onClick={toggle}
       aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
       title={theme === "dark" ? "Light theme" : "Midnight theme"}
-      className="btn-secondary min-w-[40px] min-h-[40px] p-2 flex items-center justify-center cursor-pointer shrink-0"
+      className="btn-secondary min-w-[44px] min-h-[44px] p-2 flex items-center justify-center cursor-pointer shrink-0"
     >
       {mounted && theme === "light" ? (
         <Moon className="w-4 h-4 text-[var(--violet-text)]" />

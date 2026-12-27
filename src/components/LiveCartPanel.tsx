@@ -246,9 +246,9 @@ export function LiveCartPanel({
                         aria-label={`Decrease quantity of ${item.name}`}
                         disabled={busyDish === item.dishId}
                         onClick={() => void updateQty(item.dishId, item.quantity - 1)}
-                        className="p-1.5 min-w-[28px] min-h-[28px] flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink)] disabled:opacity-40 cursor-pointer"
+                        className="p-1.5 min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink)] disabled:opacity-40 cursor-pointer"
                       >
-                        <Minus className="w-3 h-3" />
+                        <Minus className="w-3.5 h-3.5" />
                       </button>
                       <span className="w-6 text-center text-xs font-extrabold text-[var(--ink)]">
                         {item.quantity}
@@ -258,9 +258,9 @@ export function LiveCartPanel({
                         aria-label={`Increase quantity of ${item.name}`}
                         disabled={busyDish === item.dishId}
                         onClick={() => void updateQty(item.dishId, item.quantity + 1)}
-                        className="p-1.5 min-w-[28px] min-h-[28px] flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink)] disabled:opacity-40 cursor-pointer"
+                        className="p-1.5 min-w-[36px] min-h-[36px] max-sm:min-w-[44px] max-sm:min-h-[44px] flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink)] disabled:opacity-40 cursor-pointer"
                       >
-                        <Plus className="w-3 h-3" />
+                        <Plus className="w-3.5 h-3.5" />
                       </button>
                     </div>
                     <span className="text-xs font-bold text-[var(--ink)] w-11 text-right">

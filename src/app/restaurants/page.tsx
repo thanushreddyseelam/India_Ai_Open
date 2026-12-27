@@ -85,6 +85,11 @@ export default function RestaurantsPage() {
   const [menuError, setMenuError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   const [drawerAlert, setDrawerAlert] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [canHover, setCanHover] = useState(false);
+
+  useEffect(() => {
+    setCanHover(Boolean(window.matchMedia?.("(hover: hover) and (pointer: fine)").matches));
+  }, []);
 
   useEffect(() => {
     if (!cityInitialized && user?.city) {
@@ -401,9 +406,9 @@ export default function RestaurantsPage() {
                 delay: Math.min(idx, 10) * 0.035,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              whileHover={{ y: -3, rotateX: 1.5, rotateY: -1.5 }}
+              whileHover={canHover ? { y: -3, rotateX: 1.5, rotateY: -1.5 } : undefined}
               whileTap={{ scale: 0.98 }}
-              style={{ transformPerspective: 900 }}
+              style={canHover ? { transformPerspective: 900 } : undefined}
               onClick={() => void openMenu(r)}
               className={`glass-card card-sweep text-left rounded-[var(--radius-lg)] p-4 cursor-pointer flex flex-col justify-between gap-3 hover:border-[var(--border-strong)] ${
                 r.isOpen ? "" : "opacity-75"

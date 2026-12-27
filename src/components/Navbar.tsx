@@ -45,21 +45,21 @@ export function Navbar() {
             : "border-b border-transparent bg-[var(--header-bg)]/60 backdrop-blur-sm"
         }`}
       >
-        <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3 min-w-0">
+        <div className="max-w-[1600px] mx-auto px-2.5 sm:px-5 lg:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
           <Link
             href="/"
-            className="flex items-center gap-2.5 shrink-0 btn-tactile rounded-xl"
+            className="flex items-center gap-2 shrink-0 btn-tactile rounded-xl min-h-[44px]"
             aria-label="Twiggy Genie home"
           >
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#FF8A00] via-[#FF2E93] to-[#7C3AED] flex items-center justify-center shadow-[var(--shadow-glow)] shrink-0">
               <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-[#0B0717]" />
             </div>
             <div className="leading-tight">
-              <div className="flex items-center gap-1.5 whitespace-nowrap">
-                <span className="font-display font-extrabold text-[16px] sm:text-[18px] tracking-tight text-[var(--ink)]">
+              <div className="flex items-center gap-1 whitespace-nowrap">
+                <span className="font-display font-extrabold text-[15px] sm:text-[18px] tracking-tight text-[var(--ink)]">
                   Twiggy <span className="text-[var(--accent-text)]">Genie</span>
                 </span>
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-[var(--violet-soft)] border border-[var(--border)] text-[var(--violet-text)] text-[9px] sm:text-[10px] font-bold tracking-wide">
+                <span className="hidden min-[380px]:inline-flex items-center px-1.5 py-0.5 rounded-md bg-[var(--violet-soft)] border border-[var(--border)] text-[var(--violet-text)] text-[9px] sm:text-[10px] font-bold tracking-wide">
                   MCP
                 </span>
               </div>
@@ -129,11 +129,11 @@ export function Navbar() {
                       id="nav-cart-badge"
                       href="/#live-cart"
                       aria-label={`Cart: ${cart.itemCount} items, ₹${cart.total}`}
-                      className="btn-primary flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs whitespace-nowrap shrink-0"
+                      className="btn-primary flex items-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[44px] min-w-[44px] justify-center text-xs whitespace-nowrap shrink-0"
                     >
                       <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
                       <span>{cart.itemCount}</span>
-                      <span className="opacity-80">· ₹{cart.total}</span>
+                      <span className="hidden sm:inline opacity-80">· ₹{cart.total}</span>
                     </Link>
                   </motion.div>
                 )}
@@ -152,7 +152,7 @@ export function Navbar() {
                   onClick={() => void logout()}
                   title="Sign out"
                   aria-label="Sign out"
-                  className="btn-secondary min-w-[40px] min-h-[40px] p-2 flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--danger-text)] cursor-pointer shrink-0"
+                  className="btn-secondary min-w-[44px] min-h-[44px] p-2 flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--danger-text)] cursor-pointer shrink-0"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -160,7 +160,7 @@ export function Navbar() {
             ) : (
               <Link
                 href="/auth"
-                className="btn-primary px-3.5 sm:px-4 py-2 min-h-[40px] flex items-center text-xs sm:text-sm whitespace-nowrap shrink-0"
+                className="btn-primary px-3 sm:px-4 py-2 min-h-[44px] flex items-center text-xs sm:text-sm whitespace-nowrap shrink-0"
               >
                 <span className="sm:hidden">Sign in</span>
                 <span className="hidden sm:inline">Sign in / Try Demo</span>
