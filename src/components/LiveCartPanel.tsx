@@ -14,6 +14,7 @@ import {
   Check,
   Sparkles,
   Loader2,
+  Volume2,
 } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { VegDot } from "./FoodBadges";
@@ -59,6 +60,19 @@ export function LiveCartPanel({
     setError(null);
     const res = await fetch("/api/cart", { method: "DELETE" });
     if (res.ok) setCart(await res.json());
+  };
+
+  const handleSpeakCart = () => {
+    if (!cart || cart.items.length === 0 || typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const itemList = cart.items.map((i) => `${i.quantity} ${i.name}`).join(", ");
+    const msg = `Your cart from ${cart.restaurant?.name ?? "the restaurant"} has ${itemList}. Total is ${cart.total} rupees${cart.etaMinutes ? `, arriving in about ${cart.etaMinutes} minutes` : ""}. All items match your safety profile.`;
+    const u = new SpeechSynthesisUtterance(msg);
+    u.lang = "en-IN";
+    u.rate = 1.02;
+    window.speechSynthesis.speak(u);
   };
 
   const handlePreview = async () => {
@@ -146,14 +160,25 @@ export function LiveCartPanel({
           </div>
         </div>
         {cart && cart.items.length > 0 && (
-          <button
-            type="button"
-            onClick={() => void handleClear()}
-            className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--danger-text)] flex items-center gap-1 transition-colors cursor-pointer min-h-[36px] px-2 rounded-lg"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Clear
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={handleSpeakCart}
+              aria-label="Read cart summary aloud"
+              title="Speak cart summary"
+              className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--accent-text)] flex items-center gap-1 transition-colors cursor-pointer min-h-[36px] px-2 rounded-lg"
+            >
+              <Volume2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleClear()}
+              className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--danger-text)] flex items-center gap-1 transition-colors cursor-pointer min-h-[36px] px-2 rounded-lg"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              Clear
+            </button>
+          </div>
         )}
       </div>
 

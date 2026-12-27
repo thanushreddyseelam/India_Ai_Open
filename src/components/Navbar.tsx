@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useApp } from "./AppProvider";
 import { DietBadge } from "./FoodBadges";
+import { GenieLogo } from "./GenieLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar() {
@@ -33,7 +34,7 @@ export function Navbar() {
     { href: "/", label: "Genie Chat", shortLabel: "Genie", icon: Sparkles },
     { href: "/restaurants", label: "Restaurants", shortLabel: "Explore", icon: Store },
     { href: "/orders", label: "Orders", shortLabel: "Orders", icon: Package },
-    { href: "/profile", label: "Profile & MCP", shortLabel: "MCP", icon: ShieldCheck },
+    { href: "/profile", label: "Account & Safety", shortLabel: "Safety", icon: ShieldCheck },
   ];
 
   return (
@@ -51,22 +52,7 @@ export function Navbar() {
             className="flex items-center gap-2 shrink-0 btn-tactile rounded-xl min-h-[44px]"
             aria-label="Twiggy Genie home"
           >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-[#FF8A00] via-[#FF2E93] to-[#7C3AED] flex items-center justify-center shadow-[var(--shadow-glow)] shrink-0">
-              <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-[#0B0717]" />
-            </div>
-            <div className="leading-tight">
-              <div className="flex items-center gap-1 whitespace-nowrap">
-                <span className="font-display font-extrabold text-[15px] sm:text-[18px] tracking-tight text-[var(--ink)]">
-                  Twiggy <span className="text-[var(--accent-text)]">Genie</span>
-                </span>
-                <span className="hidden min-[380px]:inline-flex items-center px-1.5 py-0.5 rounded-md bg-[var(--violet-soft)] border border-[var(--border)] text-[var(--violet-text)] text-[9px] sm:text-[10px] font-bold tracking-wide">
-                  MCP
-                </span>
-              </div>
-              <p className="text-[11px] text-[var(--ink-muted)] hidden xl:block whitespace-nowrap">
-                Midnight Food Bazaar · 6 Indian cities
-              </p>
-            </div>
+            <GenieLogo variant="full" size={30} />
           </Link>
 
           <nav
