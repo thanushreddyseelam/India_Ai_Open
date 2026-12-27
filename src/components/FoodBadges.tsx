@@ -166,7 +166,7 @@ export function OrderLifecycleStepper({ status }: { status: string }) {
 
         <div className="absolute left-3.5 right-3.5 top-3 sm:top-3.5 h-1 rounded-full bg-[var(--border)]" />
         <motion.div
-          className="absolute left-3.5 top-3 sm:top-3.5 h-1 rounded-full bg-gradient-to-r from-[#FF8A00] via-[#FF2E93] to-[#B6FF3B]"
+          className="absolute left-3.5 top-3 sm:top-3.5 h-1 rounded-full bg-gradient-to-r from-[#FF6B35] via-[#FF9E44] to-[#FFC857]"
           initial={false}
           animate={{ width: `calc(${pct}% - ${activeIdx === 0 ? 0 : 14}px)` }}
           transition={{ type: "spring", stiffness: 120, damping: 20 }}

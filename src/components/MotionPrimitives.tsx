@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, MotionConfig, AnimatePresence, useReducedMotion } from "motion/react";
 import { ShieldAlert, Check } from "lucide-react";
 
@@ -68,7 +68,7 @@ export function MotionRoot({ children }: { children: React.ReactNode }) {
               }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed w-8 h-8 rounded-full bg-gradient-to-br from-[#FF8A00] to-[#FF2E93] shadow-[var(--shadow-glow)] flex items-center justify-center text-sm"
+              className="fixed w-8 h-8 rounded-full bg-gradient-to-br from-[#FF6B35] to-[#FFC857] text-[#09090B] shadow-[var(--shadow-glow)] flex items-center justify-center text-sm"
             >
               {item.label}
             </motion.div>
@@ -159,16 +159,130 @@ export function BudgetProgressRing({
   );
 }
 
+export type GenieOrbState = "idle" | "listening" | "thinking";
+
+export function GenieOrb({
+  state = "idle",
+  size = "md",
+  className = "",
+}: {
+  state?: GenieOrbState;
+  size?: "sm" | "md";
+  className?: string;
+}) {
+  const prefersReduced = useReducedMotion();
+  const dim = size === "sm" ? "w-8 h-8" : "w-10 h-10";
+  const core = size === "sm" ? "w-3 h-3" : "w-3.5 h-3.5";
+
+  const glowColor =
+    state === "listening"
+      ? "from-[#FF6B35] via-[#FFC857] to-[#4ADE80]"
+      : state === "thinking"
+      ? "from-[#FFC857] via-[#FF6B35] to-[#FF9E44]"
+      : "from-[#FF6B35] to-[#FFC857]";
+
+  return (
+    <div
+      className={`relative flex items-center justify-center ${dim} shrink-0 ${className}`}
+      aria-hidden="true"
+    >
+      {/* Outer ring */}
+      <motion.span
+        className={`absolute inset-0 rounded-full bg-gradient-to-tr ${glowColor} blur-[5px]`}
+        animate={
+          prefersReduced
+            ? { opacity: state === "idle" ? 0.35 : 0.65 }
+            : state === "listening"
+            ? { scale: [0.95, 1.38, 0.95], opacity: [0.45, 0.85, 0.45] }
+            : state === "thinking"
+            ? { scale: [0.9, 1.25, 0.9], rotate: [0, 180, 360], opacity: [0.4, 0.8, 0.4] }
+            : { scale: [0.96, 1.1, 0.96], opacity: [0.28, 0.48, 0.28] }
+        }
+        transition={
+          state === "thinking"
+            ? { duration: 1.5, repeat: Infinity, ease: "easeInOut" }
+            : state === "listening"
+            ? { duration: 1.1, repeat: Infinity, ease: "easeInOut" }
+            : { duration: 3.2, repeat: Infinity, ease: "easeInOut" }
+        }
+      />
+      {/* Glass shell */}
+      <span className="relative flex items-center justify-center w-full h-full rounded-full bg-[#151515] border border-[#FFC857]/35 shadow-[0_0_20px_rgba(255,107,53,0.28)]">
+        <motion.span
+          className={`${core} rounded-full bg-gradient-to-br ${glowColor}`}
+          animate={
+            prefersReduced
+              ? undefined
+              : state === "listening"
+              ? { scale: [1, 1.35, 1] }
+              : state === "thinking"
+              ? { scale: [0.85, 1.2, 0.85] }
+              : { scale: [1, 1.08, 1] }
+          }
+          transition={{ duration: state === "idle" ? 2.6 : 0.9, repeat: Infinity, ease: "easeInOut" }}
+        />
+      </span>
+    </div>
+  );
+}
+
 export function GenieThinkingOrb() {
   return (
     <div className="relative flex items-center justify-center w-6 h-6 shrink-0" aria-hidden="true">
       <motion.span
-        className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#FF8A00] via-[#FF2E93] to-[#7C3AED] opacity-60 blur-[2px]"
+        className="absolute inset-0 rounded-full bg-gradient-to-tr from-[#FF6B35] via-[#FF914D] to-[#FFC857] opacity-65 blur-[2px]"
         animate={{ scale: [0.9, 1.35, 0.9], opacity: [0.45, 0.9, 0.45] }}
         transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
       />
-      <span className="relative w-3 h-3 rounded-full bg-[#B6FF3B]" />
+      <span className="relative w-3 h-3 rounded-full bg-[#FFC857]" />
     </div>
+  );
+}
+
+export function MagneticButton({
+  children,
+  className = "",
+  strength = 0.22,
+  disabled = false,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  strength?: number;
+  disabled?: boolean;
+}) {
+  const prefersReduced = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [canMagnet, setCanMagnet] = useState(false);
+
+  useEffect(() => {
+    setCanMagnet(
+      Boolean(window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) && !prefersReduced
+    );
+  }, [prefersReduced]);
+
+  const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!canMagnet || disabled || !ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    const dx = (e.clientX - (rect.left + rect.width / 2)) * strength;
+    const dy = (e.clientY - (rect.top + rect.height / 2)) * strength;
+    setOffset({
+      x: Math.max(-10, Math.min(10, dx)),
+      y: Math.max(-8, Math.min(8, dy)),
+    });
+  };
+
+  return (
+    <motion.div
+      ref={ref}
+      onMouseMove={onMove}
+      onMouseLeave={() => setOffset({ x: 0, y: 0 })}
+      animate={canMagnet ? offset : undefined}
+      transition={{ type: "spring", stiffness: 280, damping: 20, mass: 0.5 }}
+      className={`inline-block ${className}`}
+    >
+      {children}
+    </motion.div>
   );
 }
 
@@ -212,7 +326,7 @@ export function SafetyShieldPulse({ reason }: { reason: string }) {
   );
 }
 
-const CONFETTI_COLORS = ["#FF8A00", "#FF2E93", "#7C3AED", "#B6FF3B", "#FFD166"];
+const CONFETTI_COLORS = ["#FF6B35", "#FFC857", "#FF914D", "#4ADE80", "#F5F1EA"];
 
 export function OrderConfetti({ fire }: { fire: boolean }) {
   const prefersReduced = useReducedMotion();
@@ -284,7 +398,7 @@ export function SuccessTick({ show }: { show: boolean }) {
       initial={{ scale: 0, rotate: -25 }}
       animate={{ scale: 1, rotate: 0 }}
       transition={{ type: "spring", stiffness: 420, damping: 16 }}
-      className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[var(--success)] text-[#0B0717] shrink-0"
+      className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[var(--success)] text-[#09090B] shrink-0"
     >
       <Check className="w-3.5 h-3.5 stroke-[3]" />
     </motion.span>

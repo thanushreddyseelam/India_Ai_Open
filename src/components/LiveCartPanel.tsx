@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import {
   ShoppingBag,
   Plus,
@@ -309,11 +310,17 @@ export function LiveCartPanel({
             )}
 
             <div className="space-y-2.5">
-              {cart.items.map((item) => (
-                <div
-                  key={item.dishId}
-                  className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)]/60 hover:border-[var(--border-strong)] transition-colors"
-                >
+              <AnimatePresence initial={false}>
+                {cart.items.map((item) => (
+                  <motion.div
+                    layout
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                    key={item.dishId}
+                    className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-muted)]/60 hover:border-[var(--border-strong)] transition-colors"
+                  >
                   <div className="flex items-start gap-2 min-w-0">
                     <div className="mt-1">
                       <VegDot type={item.vegType} />
@@ -361,12 +368,13 @@ export function LiveCartPanel({
                         <Plus className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <span className="text-xs font-bold text-[var(--ink)] w-11 text-right">
-                      ₹{item.lineTotal}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                      <span className="text-xs font-bold text-[var(--ink)] w-11 text-right">
+                        ₹{item.lineTotal}
+                      </span>
+                    </div>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
             </div>
 
             <div className="flex items-center gap-3 rounded-xl bg-[var(--surface-muted)]/60 border border-[var(--border-subtle)] p-2.5">

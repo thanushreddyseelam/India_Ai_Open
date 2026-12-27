@@ -34,14 +34,14 @@ export function GenieLogo({
     >
       <defs>
         <linearGradient id={`${gradId}-lamp`} x1="10" y1="48" x2="54" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FF8A00" />
-          <stop offset="55%" stopColor="#FF2E93" />
-          <stop offset="100%" stopColor="#7C3AED" />
+          <stop offset="0%" stopColor="#FF6B35" />
+          <stop offset="60%" stopColor="#FF914D" />
+          <stop offset="100%" stopColor="#FFC857" />
         </linearGradient>
         <linearGradient id={`${gradId}-smoke`} x1="28" y1="34" x2="42" y2="6" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FF8A00" />
-          <stop offset="50%" stopColor="#FF2E93" />
-          <stop offset="100%" stopColor="#7C3AED" />
+          <stop offset="0%" stopColor="#FF6B35" />
+          <stop offset="55%" stopColor="#FF9E44" />
+          <stop offset="100%" stopColor="#FFC857" />
         </linearGradient>
       </defs>
 
@@ -69,7 +69,7 @@ export function GenieLogo({
       {/* Small safety check mark beside the fork tip */}
       <motion.path
         d="M42 12.5 L45.5 16 L52 8.5"
-        stroke={isMono ? "currentColor" : "#B6FF3B"}
+        stroke={isMono ? "currentColor" : "#4ADE80"}
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -86,14 +86,14 @@ export function GenieLogo({
       {/* Lamp handle */}
       <path
         d="M18.5 38.5 C13.5 36.5, 10 38.5, 10.5 42 C11 45, 15 45.5, 19.5 43.5"
-        stroke={isMono ? "currentColor" : "#FF8A00"}
+        stroke={isMono ? "currentColor" : "#FF6B35"}
         strokeWidth="3"
         strokeLinecap="round"
       />
       {/* Lamp lid finial */}
       <path
         d="M29 31 C29 28.5, 35 28.5, 35 31"
-        stroke={isMono ? "currentColor" : "#FF8A00"}
+        stroke={isMono ? "currentColor" : "#FFC857"}
         strokeWidth="2.6"
         strokeLinecap="round"
       />
@@ -104,7 +104,7 @@ export function GenieLogo({
         width="18"
         height="4.5"
         rx="2.25"
-        fill={isMono ? "currentColor" : "#FF8A00"}
+        fill={isMono ? "currentColor" : "#FF6B35"}
       />
     </svg>
   );
@@ -115,7 +115,7 @@ export function GenieLogo({
 
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <span className="w-9 h-9 rounded-xl bg-[#130B26] border border-[#7C3AED]/45 flex items-center justify-center shadow-[var(--shadow-glow)] shrink-0">
+      <span className="w-9 h-9 rounded-xl bg-[#151515] border border-[#FFC857]/30 flex items-center justify-center shadow-[var(--shadow-glow)] shrink-0">
         {iconSvg}
       </span>
       <span className="leading-tight">

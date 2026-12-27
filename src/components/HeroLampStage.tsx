@@ -4,18 +4,18 @@ import React, { useEffect, useState } from "react";
 import { motion, useMotionValue, useSpring, useReducedMotion } from "motion/react";
 
 const PROMPTS = [
-  "spicy veg khana ₹300 ke andar",
-  "quick South Indian breakfast",
-  "jain lunch without gluten",
-  "chicken biryani for two",
-  "evening dessert under ₹150",
+  "I have ₹200 — show veg options",
+  "Spicy vegetarian food",
+  "Combo for two under ₹500",
+  "Jain lunch without gluten or nuts",
+  "Sweet midnight dessert under ₹150",
 ];
 
 const FLOATING_FOODS = [
-  { emoji: "🍜", x: "8%", y: "14%", depth: 16 },
-  { emoji: "🍛", x: "84%", y: "18%", depth: 22 },
+  { emoji: "🥗", x: "8%", y: "14%", depth: 16 },
+  { emoji: "🍲", x: "84%", y: "18%", depth: 22 },
   { emoji: "🥟", x: "14%", y: "74%", depth: 14 },
-  { emoji: "🍧", x: "86%", y: "70%", depth: 18 },
+  { emoji: "🍨", x: "86%", y: "70%", depth: 18 },
 ];
 
 export function HeroLampStage() {
@@ -109,38 +109,38 @@ export function HeroLampStage() {
         {!prefersReduced && (
           <>
             <span
-              className="animate-smoke absolute bottom-10 left-7 w-4 h-4 rounded-full bg-[#C4B5FD]/55 blur-[3px]"
+              className="animate-smoke absolute bottom-10 left-7 w-4 h-4 rounded-full bg-[#F5F1EA]/40 blur-[3px]"
               style={{ ["--drift-x" as string]: "10px", animationDelay: "0s" }}
             />
             <span
-              className="animate-smoke absolute bottom-11 left-6 w-5 h-5 rounded-full bg-[#FF2E93]/40 blur-[4px]"
+              className="animate-smoke absolute bottom-11 left-6 w-5 h-5 rounded-full bg-[#FFC857]/35 blur-[4px]"
               style={{ ["--drift-x" as string]: "-10px", animationDelay: "1.2s" }}
             />
             <span
-              className="animate-smoke absolute bottom-10 left-8 w-3.5 h-3.5 rounded-full bg-[#FF8A00]/45 blur-[3px]"
+              className="animate-smoke absolute bottom-10 left-8 w-3.5 h-3.5 rounded-full bg-[#FF6B35]/45 blur-[3px]"
               style={{ ["--drift-x" as string]: "16px", animationDelay: "2.3s" }}
             />
           </>
         )}
-        <svg viewBox="0 0 64 48" className="w-16 h-12 drop-shadow-[0_6px_16px_rgba(255,138,0,0.4)]">
+        <svg viewBox="0 0 64 48" className="w-16 h-12 drop-shadow-[0_6px_16px_rgba(255,107,53,0.4)]">
           <defs>
             <linearGradient id="genieLampGrad" x1="10" y1="10" x2="56" y2="40" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FFB02E" />
-              <stop offset="55%" stopColor="#FF8A00" />
-              <stop offset="100%" stopColor="#FF2E93" />
+              <stop offset="0%" stopColor="#FFC857" />
+              <stop offset="55%" stopColor="#FF914D" />
+              <stop offset="100%" stopColor="#FF6B35" />
             </linearGradient>
           </defs>
-          <path d="M32 6c2 4 4.5 5 4.5 7.5 0 2.2-2 4-4.5 4s-4.5-1.8-4.5-4C27.5 11 30 10 32 6Z" fill="#B6FF3B" />
+          <path d="M32 6c2 4 4.5 5 4.5 7.5 0 2.2-2 4-4.5 4s-4.5-1.8-4.5-4C27.5 11 30 10 32 6Z" fill="#4ADE80" />
           <path d="M14 29c0-6 7-11 18-11s18 5 18 11c0 5.5-7 10-18 10s-18-4.5-18-10Z" fill="url(#genieLampGrad)" />
-          <path d="M49 26c4-2 8-4.5 10.5-8-.5 6.5-4 11-11.5 12" stroke="#FF8A00" strokeWidth="3.5" strokeLinecap="round" fill="none" />
-          <path d="M15 28c-4.5-2-8 0-8 3.5 0 3 4.5 4 8.5 2" stroke="#FF2E93" strokeWidth="3" strokeLinecap="round" fill="none" />
-          <rect x="22" y="39" width="20" height="4.5" rx="2.25" fill="#FF8A00" />
+          <path d="M49 26c4-2 8-4.5 10.5-8-.5 6.5-4 11-11.5 12" stroke="#FF6B35" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+          <path d="M15 28c-4.5-2-8 0-8 3.5 0 3 4.5 4 8.5 2" stroke="#FFC857" strokeWidth="3" strokeLinecap="round" fill="none" />
+          <rect x="22" y="39" width="20" height="4.5" rx="2.25" fill="#FF6B35" />
         </svg>
       </div>
 
       {/* Typewriter prompt pill */}
       <div className="relative z-10 min-w-0 flex-1">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--violet-text)]">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--gold)]">
           Just ask Genie
         </p>
         <p className="font-display text-sm sm:text-base font-extrabold text-[var(--ink)] truncate mt-0.5 min-h-[1.5rem]">

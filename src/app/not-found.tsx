@@ -7,7 +7,7 @@ export default function NotFound() {
     <div className="flex-1 flex items-center justify-center px-4 py-16">
       <div className="glass-card rounded-[var(--radius-xl)] max-w-md w-full p-8 text-center space-y-5">
         <div className="flex justify-center">
-          <div className="w-20 h-20 rounded-3xl bg-[#130B26] border border-[#7C3AED]/45 flex items-center justify-center shadow-[var(--shadow-glow)]">
+          <div className="w-20 h-20 rounded-3xl bg-[#151515] border border-[#FFC857]/35 flex items-center justify-center shadow-[var(--shadow-glow)]">
             <GenieLogo variant="icon" size={56} />
           </div>
         </div>

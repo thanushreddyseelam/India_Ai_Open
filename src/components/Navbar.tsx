@@ -130,7 +130,7 @@ export function Navbar() {
                   aria-label="Account profile"
                   className="btn-secondary hidden md:flex items-center gap-1.5 px-3 py-2 min-h-[40px] text-xs font-semibold whitespace-nowrap shrink-0"
                 >
-                  <User className="w-3.5 h-3.5 shrink-0 text-[var(--violet-text)]" />
+                  <User className="w-3.5 h-3.5 shrink-0 text-[var(--gold)]" />
                   {user.name.split(" ")[0]}
                 </Link>
 

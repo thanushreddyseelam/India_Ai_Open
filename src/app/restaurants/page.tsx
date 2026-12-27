@@ -16,6 +16,11 @@ import {
   ShieldBan,
   Store,
   RefreshCw,
+  Heart,
+  Flame,
+  Sparkles,
+  History,
+  Tag,
 } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { ShieldBadge, SpiceMeter, VegDot, formatAllergen } from "@/components/FoodBadges";
@@ -23,6 +28,14 @@ import { SafetyShieldPulse, triggerFlyToCart } from "@/components/MotionPrimitiv
 import { WhyNotThisDish } from "@/components/SafetyPassport";
 import { CITIES } from "@/lib/constants";
 import { getCuisineImage, getDishImage, ILLUSTRATIVE_IMAGE_LABEL } from "@/lib/dish-images";
+import {
+  filterSafeStoredDishes,
+  getFavorites,
+  getRecentDishes,
+  recordRecentDish,
+  toggleFavoriteDish,
+  type StoredDishPref,
+} from "@/lib/dish-prefs";
 
 interface RestaurantItem {
   id: string;
@@ -68,6 +81,19 @@ const CUISINES = [
   "Seafood",
 ];
 
+type QuickFilterKey = "budget" | "spicy" | "sweet" | "top_rated" | null;
+
+const QUICK_FILTERS: Array<{
+  key: Exclude<QuickFilterKey, null>;
+  label: string;
+  Icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { key: "budget", label: "Budget Bites", Icon: Tag },
+  { key: "spicy", label: "Spicy Cravings", Icon: Flame },
+  { key: "sweet", label: "Sweet Tooth", Icon: Sparkles },
+  { key: "top_rated", label: "Top Rated", Icon: Star },
+];
+
 export default function RestaurantsPage() {
   const { user, setCart } = useApp();
   const [city, setCity] = useState<string>("All");
@@ -76,11 +102,17 @@ export default function RestaurantsPage() {
   const [query, setQuery] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [maxEta, setMaxEta] = useState("");
+  const [minRating, setMinRating] = useState("");
+  const [spiceMin, setSpiceMin] = useState("");
+  const [quickFilter, setQuickFilter] = useState<QuickFilterKey>(null);
   const [openOnly, setOpenOnly] = useState(false);
   const [sort, setSort] = useState<"rating" | "eta" | "price">("rating");
   const [restaurants, setRestaurants] = useState<RestaurantItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [rawFavorites, setRawFavorites] = useState<StoredDishPref[]>([]);
+  const [rawRecent, setRawRecent] = useState<StoredDishPref[]>([]);
 
   const [selectedRest, setSelectedRest] = useState<RestaurantItem | null>(null);
   const [menuDishes, setMenuDishes] = useState<DishItem[]>([]);
@@ -98,6 +130,8 @@ export default function RestaurantsPage() {
 
   useEffect(() => {
     setCanHover(Boolean(window.matchMedia?.("(hover: hover) and (pointer: fine)").matches));
+    setRawFavorites(getFavorites());
+    setRawRecent(getRecentDishes());
   }, []);
 
   useEffect(() => {
@@ -106,6 +140,54 @@ export default function RestaurantsPage() {
       setCityInitialized(true);
     }
   }, [user?.city, cityInitialized]);
+
+  const safeFavorites = filterSafeStoredDishes(
+    rawFavorites,
+    user ? { diet: user.diet, allergens: user.allergens } : null
+  );
+  const safeRecent = filterSafeStoredDishes(
+    rawRecent,
+    user ? { diet: user.diet, allergens: user.allergens } : null
+  );
+  const favIds = new Set(safeFavorites.map((f) => f.id));
+
+  const applyQuickFilter = (key: Exclude<QuickFilterKey, null>) => {
+    if (quickFilter === key) {
+      setQuickFilter(null);
+      setMaxPrice("");
+      setMinRating("");
+      setSpiceMin("");
+      setCuisine("All");
+      setSort("rating");
+      return;
+    }
+    setQuickFilter(key);
+    if (key === "budget") {
+      setMaxPrice("200");
+      setMinRating("");
+      setSpiceMin("");
+      setCuisine("All");
+      setSort("price");
+    } else if (key === "spicy") {
+      setMaxPrice("");
+      setMinRating("");
+      setSpiceMin("3");
+      setCuisine("All");
+      setSort("rating");
+    } else if (key === "sweet") {
+      setMaxPrice("");
+      setMinRating("");
+      setSpiceMin("");
+      setCuisine("Desserts");
+      setSort("rating");
+    } else if (key === "top_rated") {
+      setMaxPrice("");
+      setMinRating("4.5");
+      setSpiceMin("");
+      setCuisine("All");
+      setSort("rating");
+    }
+  };
 
   const fetchRestaurants = useCallback(async () => {
     setLoading(true);
@@ -117,6 +199,8 @@ export default function RestaurantsPage() {
       if (query.trim()) sp.set("query", query.trim());
       if (maxPrice) sp.set("max_price", maxPrice);
       if (maxEta) sp.set("max_eta", maxEta);
+      if (minRating) sp.set("min_rating", minRating);
+      if (spiceMin) sp.set("spice_min", spiceMin);
       if (openOnly) sp.set("open_only", "true");
       sp.set("sort", sort);
       sp.set("limit", "120");
@@ -133,11 +217,30 @@ export default function RestaurantsPage() {
     } finally {
       setLoading(false);
     }
-  }, [city, cuisine, query, maxPrice, maxEta, openOnly, sort, user]);
+  }, [city, cuisine, query, maxPrice, maxEta, minRating, spiceMin, openOnly, sort, user]);
 
   useEffect(() => {
     void fetchRestaurants();
   }, [fetchRestaurants]);
+
+  const toStoredDish = (d: DishItem, r: RestaurantItem): StoredDishPref => ({
+    id: d.id,
+    name: d.name,
+    restaurantId: r.id,
+    restaurantName: r.name,
+    cuisine: r.cuisine,
+    vegType: d.vegType,
+    jainFriendly: d.jainFriendly,
+    allergens: d.allergens,
+    price: d.price,
+    rating: d.rating,
+    spiceLevel: d.spiceLevel,
+    savedAt: Date.now(),
+  });
+
+  const handleToggleFavorite = (d: DishItem, r: RestaurantItem) => {
+    setRawFavorites(toggleFavoriteDish(toStoredDish(d, r)));
+  };
 
   const openMenu = async (r: RestaurantItem) => {
     setSelectedRest(r);
@@ -151,7 +254,12 @@ export default function RestaurantsPage() {
         throw new Error(body.error || "Could not load menu.");
       }
       const data = await res.json();
-      setMenuDishes(data.dishes ?? []);
+      const dishes: DishItem[] = data.dishes ?? [];
+      setMenuDishes(dishes);
+      const firstSafe = dishes.find((d) => d.safeForUser) ?? dishes[0];
+      if (firstSafe) {
+        setRawRecent(recordRecentDish(toStoredDish(firstSafe, r)));
+      }
     } catch (err) {
       setMenuError(err instanceof Error ? err.message : "Could not load menu.");
     } finally {
@@ -238,6 +346,9 @@ export default function RestaurantsPage() {
     setCuisine("All");
     setMaxPrice("");
     setMaxEta("");
+    setMinRating("");
+    setSpiceMin("");
+    setQuickFilter(null);
     setOpenOnly(false);
     setSort("rating");
   };
@@ -356,11 +467,34 @@ export default function RestaurantsPage() {
               type="checkbox"
               checked={openOnly}
               onChange={(e) => setOpenOnly(e.target.checked)}
-              className="accent-[#FF8A00] w-4 h-4"
+              className="accent-[#FF6B35] w-4 h-4"
             />
             Open
           </label>
         </div>
+      </div>
+
+      {/* Quick Filters (Real Backend Data Only) */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1" aria-label="Quick filters">
+        {QUICK_FILTERS.map(({ key, label, Icon }) => {
+          const active = quickFilter === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => applyQuickFilter(key)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-all btn-tactile ${
+                active
+                  ? "bg-gradient-to-r from-[#FF6B35] to-[#FFC857] text-[#09090B] shadow-[var(--shadow-glow)]"
+                  : "border border-[var(--border)] bg-[var(--surface-solid)] text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:border-[var(--border-strong)]"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Sliding Cuisine Filter Pills */}
@@ -373,10 +507,13 @@ export default function RestaurantsPage() {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => setCuisine(c)}
+              onClick={() => {
+                setQuickFilter(null);
+                setCuisine(c);
+              }}
               className={`relative px-3.5 py-2 min-h-[38px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 active
-                  ? "text-[#0B0717]"
+                  ? "text-[#09090B]"
                   : "text-[var(--ink-secondary)] border border-[var(--border)] bg-[var(--surface-muted)]/60 hover:text-[var(--ink)]"
               }`}
             >
@@ -384,7 +521,7 @@ export default function RestaurantsPage() {
                 <motion.span
                   layoutId="cuisine-active-pill"
                   transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                  className="absolute inset-0 rounded-full bg-gradient-to-r from-[#FF8A00] to-[#FF5C8A] shadow-[var(--shadow-glow)] z-0"
+                  className="absolute inset-0 rounded-full bg-gradient-to-r from-[#FF6B35] to-[#FFC857] shadow-[var(--shadow-glow)] z-0"
                 />
               )}
               <span className="relative z-10">{c === "All" ? "All Cuisines" : c}</span>
@@ -392,6 +529,101 @@ export default function RestaurantsPage() {
           );
         })}
       </div>
+
+      {/* Safe Favourites & Recently Viewed (browser-stored, filtered against user's live safety rules) */}
+      {(safeFavorites.length > 0 || safeRecent.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+          {safeFavorites.length > 0 && (
+            <div className="glass-card rounded-[var(--radius-lg)] p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-xs font-extrabold uppercase tracking-wider text-[var(--gold)] flex items-center gap-1.5">
+                  <Heart className="w-3.5 h-3.5 fill-current" />
+                  Saved Favourites ({safeFavorites.length})
+                </h2>
+                {user && (
+                  <span className="text-[10px] font-semibold text-[var(--success-text)]">
+                    Safe for {user.diet}
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2.5 overflow-x-auto pb-1">
+                {safeFavorites.slice(0, 6).map((d) => (
+                  <div
+                    key={d.id}
+                    className="min-w-[210px] max-w-[230px] shrink-0 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] p-2.5 flex items-center gap-2.5"
+                  >
+                    <img
+                      src={getDishImage({ name: d.name, vegType: d.vegType, cuisine: d.cuisine })}
+                      alt={`${d.name} (${ILLUSTRATIVE_IMAGE_LABEL})`}
+                      loading="lazy"
+                      className="w-12 h-12 rounded-lg object-cover shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-[var(--ink)] truncate">{d.name}</p>
+                      <p className="text-[10px] text-[var(--ink-muted)] truncate">
+                        {d.restaurantName} · ₹{d.price}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={addingDishId === d.id}
+                        onClick={(e) => void addDish(d.id, d.name, e.currentTarget)}
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent-text)] hover:underline cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" /> Add ₹{d.price}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {safeRecent.length > 0 && (
+            <div className="glass-card rounded-[var(--radius-lg)] p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-xs font-extrabold uppercase tracking-wider text-[var(--ink-secondary)] flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  Recently Viewed ({safeRecent.length})
+                </h2>
+                {user && (
+                  <span className="text-[10px] font-semibold text-[var(--success-text)]">
+                    Filtered for you
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-2.5 overflow-x-auto pb-1">
+                {safeRecent.slice(0, 6).map((d) => (
+                  <div
+                    key={d.id}
+                    className="min-w-[210px] max-w-[230px] shrink-0 rounded-xl border border-[var(--border)] bg-[var(--surface-solid)] p-2.5 flex items-center gap-2.5"
+                  >
+                    <img
+                      src={getDishImage({ name: d.name, vegType: d.vegType, cuisine: d.cuisine })}
+                      alt={`${d.name} (${ILLUSTRATIVE_IMAGE_LABEL})`}
+                      loading="lazy"
+                      className="w-12 h-12 rounded-lg object-cover shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-[var(--ink)] truncate">{d.name}</p>
+                      <p className="text-[10px] text-[var(--ink-muted)] truncate">
+                        {d.restaurantName} · ₹{d.price}
+                      </p>
+                      <button
+                        type="button"
+                        disabled={addingDishId === d.id}
+                        onClick={(e) => void addDish(d.id, d.name, e.currentTarget)}
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[var(--accent-text)] hover:underline cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" /> Add ₹{d.price}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4" aria-label="Loading restaurants">
@@ -460,23 +692,31 @@ export default function RestaurantsPage() {
                 delay: Math.min(idx, 10) * 0.035,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              whileHover={canHover ? { y: -3, rotateX: 1.5, rotateY: -1.5 } : undefined}
-              whileTap={{ scale: 0.98 }}
+              whileHover={canHover ? { y: -4, rotateX: 1.2, rotateY: -1.2 } : undefined}
+              whileTap={{ scale: 0.985 }}
               style={canHover ? { transformPerspective: 900 } : undefined}
               onClick={() => void openMenu(r)}
-              className={`glass-card card-sweep text-left rounded-[var(--radius-lg)] overflow-hidden cursor-pointer flex flex-col justify-between gap-3 hover:border-[var(--border-strong)] ${
+              className={`group glass-card card-sweep text-left rounded-[var(--radius-lg)] overflow-hidden cursor-pointer flex flex-col justify-between gap-3 hover:border-[var(--border-strong)] ${
                 r.isOpen ? "" : "opacity-75"
               }`}
             >
-              <div className="relative h-28 w-full overflow-hidden bg-[var(--surface-muted)]">
+              <div className="relative h-40 sm:h-44 w-full overflow-hidden bg-[var(--surface-muted)]">
                 <img
                   src={getCuisineImage(r.cuisine)}
                   alt={`${r.cuisine} cuisine (${ILLUSTRATIVE_IMAGE_LABEL})`}
                   loading="lazy"
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full object-cover transition-transform duration-300 ${
+                    canHover ? "group-hover:scale-105" : ""
+                  }`}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-elevated)]/90 via-transparent to-transparent" />
-                <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/60 text-[9px] font-semibold text-white/85">
+                <div className="absolute inset-0 bg-gradient-to-t from-[var(--bg-elevated)]/95 via-[var(--bg-elevated)]/20 to-transparent" />
+                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                  <span className="px-2 py-0.5 rounded-full bg-black/75 border border-[#FFC857]/35 text-[11px] font-extrabold text-[#FFC857] inline-flex items-center gap-1">
+                    <Star className="w-3 h-3 fill-current" />
+                    {r.rating.toFixed(1)}
+                  </span>
+                </div>
+                <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/65 text-[9px] font-semibold text-white/85">
                   {ILLUSTRATIVE_IMAGE_LABEL}
                 </span>
               </div>
@@ -491,10 +731,15 @@ export default function RestaurantsPage() {
                       {r.cuisine} · {r.city} · {"₹".repeat(r.priceBand)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[var(--success-soft)] text-[var(--success-text)] border border-[var(--success)]/35 text-xs font-bold shrink-0">
-                    <Star className="w-3 h-3 fill-current" />
-                    {r.rating.toFixed(1)}
-                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${
+                      r.isOpen
+                        ? "bg-[var(--success-soft)] text-[var(--success-text)] border-[var(--success)]/35"
+                        : "bg-[var(--danger-soft)] text-[var(--danger-text)] border-[var(--danger)]/35"
+                    }`}
+                  >
+                    {r.isOpen ? "Open" : "Closed"}
+                  </span>
                 </div>
                 <p className="text-xs text-[var(--ink-secondary)] line-clamp-2 leading-relaxed">
                   {r.description}
@@ -655,23 +900,28 @@ export default function RestaurantsPage() {
                   No dishes available right now.
                 </p>
               ) : (
-                menuDishes.map((d) => (
+                menuDishes.map((d) => {
+                  const isFav = favIds.has(d.id);
+                  return (
                   <div
                     key={d.id}
-                    className={`rounded-xl border p-3 flex items-center justify-between gap-3 ${
+                    onClick={() => setRawRecent(recordRecentDish(toStoredDish(d, selectedRest)))}
+                    className={`group rounded-xl border p-3 flex items-center justify-between gap-3 transition-colors ${
                       d.safeForUser
-                        ? "border-[var(--border)] bg-[var(--surface-solid)]"
+                        ? "border-[var(--border)] bg-[var(--surface-solid)] hover:border-[var(--border-strong)]"
                         : "border-[var(--danger)]/40 bg-[var(--danger-soft)]"
                     }`}
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
-                      <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-[var(--border)] bg-[var(--surface-muted)]">
+                      <div className="relative w-20 h-20 sm:w-22 sm:h-22 rounded-xl overflow-hidden shrink-0 border border-[var(--border)] bg-[var(--surface-muted)]">
                         <img
                           src={getDishImage({ name: d.name, vegType: d.vegType, cuisine: selectedRest.cuisine })}
                           alt={`${d.name} (${ILLUSTRATIVE_IMAGE_LABEL})`}
                           title={ILLUSTRATIVE_IMAGE_LABEL}
                           loading="lazy"
-                          className="w-full h-full object-cover"
+                          className={`w-full h-full object-cover transition-transform duration-300 ${
+                            canHover ? "group-hover:scale-105" : ""
+                          }`}
                         />
                       </div>
                       <div className="space-y-1 min-w-0">
@@ -679,13 +929,17 @@ export default function RestaurantsPage() {
                         <VegDot type={d.vegType} />
                         <span className="text-sm font-bold text-[var(--ink)]">{d.name}</span>
                         {d.jainFriendly && (
-                          <span className="px-1.5 py-0.5 rounded bg-[var(--violet-soft)] text-[var(--violet-text)] text-[10px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded bg-[var(--gold-soft)] text-[var(--gold)] text-[10px] font-bold">
                             Jain
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-3 text-[11px] text-[var(--ink-muted)] flex-wrap">
                         <span className="font-bold text-[var(--ink)]">₹{d.price}</span>
+                        <span className="inline-flex items-center gap-0.5 font-semibold text-[var(--gold)]">
+                          <Star className="w-3 h-3 fill-current" />
+                          {d.rating.toFixed(1)}
+                        </span>
                         <SpiceMeter level={d.spiceLevel} />
                         <span>{d.deliveryEtaMinutes}m ETA</span>
                         {d.allergens.length > 0 && (
@@ -699,32 +953,56 @@ export default function RestaurantsPage() {
                       )}
                     </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={addingDishId === d.id}
-                      onClick={(e) => void addDish(d.id, d.name, e.currentTarget)}
-                      className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer btn-tactile disabled:opacity-50 ${
-                        d.safeForUser && selectedRest.isOpen
-                          ? "btn-primary"
-                          : "bg-[var(--surface-solid)] text-[var(--danger-text)] border border-[var(--danger)]/45"
-                      }`}
-                    >
-                      {addingDishId === d.id ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : d.safeForUser && selectedRest.isOpen ? (
-                        <>
-                          <Plus className="w-3.5 h-3.5" />
-                          Add
-                        </>
-                      ) : (
-                        <>
-                          <ShieldBan className="w-3.5 h-3.5" />
-                          Blocked
-                        </>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {d.safeForUser && (
+                        <button
+                          type="button"
+                          aria-label={isFav ? `Remove ${d.name} from favourites` : `Save ${d.name} to favourites`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleFavorite(d, selectedRest);
+                          }}
+                          className={`p-2 min-w-[38px] min-h-[38px] rounded-xl border flex items-center justify-center cursor-pointer transition-colors ${
+                            isFav
+                              ? "border-[var(--gold)]/50 bg-[var(--gold-soft)] text-[var(--gold)]"
+                              : "border-[var(--border)] bg-[var(--surface-solid)] text-[var(--ink-muted)] hover:text-[var(--gold)]"
+                          }`}
+                        >
+                          <Heart className={`w-4 h-4 ${isFav ? "fill-current" : ""}`} />
+                        </button>
                       )}
-                    </button>
+                      <button
+                        type="button"
+                        disabled={addingDishId === d.id}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setRawRecent(recordRecentDish(toStoredDish(d, selectedRest)));
+                          void addDish(d.id, d.name, e.currentTarget);
+                        }}
+                        className={`px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer btn-tactile disabled:opacity-50 ${
+                          d.safeForUser && selectedRest.isOpen
+                            ? "btn-primary"
+                            : "bg-[var(--surface-solid)] text-[var(--danger-text)] border border-[var(--danger)]/45"
+                        }`}
+                      >
+                        {addingDishId === d.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : d.safeForUser && selectedRest.isOpen ? (
+                          <>
+                            <Plus className="w-3.5 h-3.5" />
+                            Add
+                          </>
+                        ) : (
+                          <>
+                            <ShieldBan className="w-3.5 h-3.5" />
+                            Blocked
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

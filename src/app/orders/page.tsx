@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Package, FastForward, XCircle, Loader2, RefreshCw, AlertCircle } from "lucide-react";
+import { motion } from "motion/react";
+import { Package, FastForward, XCircle, RefreshCw, AlertCircle } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
 import { OrderLifecycleStepper } from "@/components/FoodBadges";
 
@@ -57,26 +58,58 @@ export default function OrdersPage() {
   }, [user]);
 
   const advance = async (id: string) => {
-    const res = await fetch(`/api/orders/${id}/advance`, { method: "POST" });
-    if (res.ok) {
+    setError(null);
+    try {
+      const res = await fetch(`/api/orders/${id}/advance`, { method: "POST" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || "Could not advance order status.");
+      }
       const data = await res.json();
       setOrders((prev) => prev.map((o) => (o.id === id ? data.order : o)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not advance order status.");
     }
   };
 
   const cancel = async (id: string) => {
-    const res = await fetch(`/api/orders/${id}/cancel`, { method: "POST" });
-    if (res.ok) {
+    setError(null);
+    try {
+      const res = await fetch(`/api/orders/${id}/cancel`, { method: "POST" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || "Could not cancel order.");
+      }
       const data = await res.json();
       setOrders((prev) => prev.map((o) => (o.id === id ? data.order : o)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not cancel order.");
     }
   };
 
   if (loadingAuth || loading) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center py-20 gap-3">
-        <Loader2 className="w-8 h-8 animate-spin text-[var(--accent)]" />
-        <p className="text-xs font-semibold text-[var(--ink-muted)]">Loading your orders...</p>
+      <div className="max-w-4xl mx-auto w-full px-4 sm:px-6 py-8 space-y-5" aria-label="Loading orders">
+        <div className="space-y-2">
+          <div className="h-8 w-44 rounded-lg skeleton-shimmer" />
+          <div className="h-4 w-72 rounded-md skeleton-shimmer" />
+        </div>
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="glass-card rounded-[var(--radius-lg)] p-5 space-y-4">
+            <div className="flex justify-between gap-4">
+              <div className="space-y-2 flex-1">
+                <div className="h-4 w-1/2 rounded-md skeleton-shimmer" />
+                <div className="h-3 w-2/3 rounded-md skeleton-shimmer" />
+              </div>
+              <div className="h-7 w-16 rounded-md skeleton-shimmer" />
+            </div>
+            <div className="h-8 w-full rounded-xl skeleton-shimmer" />
+            <div className="grid sm:grid-cols-2 gap-4 pt-2">
+              <div className="h-12 rounded-lg skeleton-shimmer" />
+              <div className="h-12 rounded-lg skeleton-shimmer" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }
@@ -125,9 +158,18 @@ export default function OrdersPage() {
       </div>
 
       {error && (
-        <div className="glass-card rounded-2xl border-[var(--danger)]/40 p-4 flex items-center gap-2 text-xs font-semibold text-[var(--danger-text)]">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          {error}
+        <div className="glass-card rounded-2xl border-[var(--danger)]/40 p-4 flex items-center justify-between gap-3 flex-wrap text-xs font-semibold text-[var(--danger-text)]">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadOrders(false)}
+            className="btn-secondary px-3 py-1.5 min-h-[34px] text-xs font-bold cursor-pointer"
+          >
+            Try again
+          </button>
         </div>
       )}
 
@@ -147,10 +189,13 @@ export default function OrdersPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {orders.map((o) => (
-            <div
+          {orders.map((o, idx) => (
+            <motion.div
               key={o.id}
-              className="glass-card card-hover animate-fade-up rounded-[var(--radius-lg)] p-4 sm:p-5 space-y-4"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, delay: Math.min(idx, 6) * 0.04, ease: [0.22, 1, 0.36, 1] }}
+              className="glass-card card-hover rounded-[var(--radius-lg)] p-4 sm:p-5 space-y-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -222,7 +267,7 @@ export default function OrdersPage() {
                   )}
                 </div>
               )}
-            </div>
+            </motion.div>
           ))}
         </div>
       )}
