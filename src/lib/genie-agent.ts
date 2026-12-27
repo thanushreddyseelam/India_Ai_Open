@@ -102,6 +102,7 @@ interface ChatMessage {
     id: string;
     type: "function";
     function: { name: string; arguments: string };
+    extra_content?: unknown;
   }[];
   tool_call_id?: string;
 }
@@ -276,36 +277,48 @@ export async function runGenieAgent(
 
     for (let step = 0; step < maxSteps; step++) {
       let response: Response | null = null;
+      let lastFetchErr: unknown = null;
       for (let attempt = 0; attempt < 3; attempt++) {
-        response = await fetch(`${llm.baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${llm.apiKey}`,
-            ...(llm.provider === "openrouter"
-              ? { "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000" }
-              : {}),
-          },
-          body: JSON.stringify({
-            model: llm.model,
-            messages,
-            tools: openAiTools,
-            tool_choice: "auto",
-            temperature: 0.2,
-            max_tokens: 900,
-            stream: true,
-            ...(llm.provider === "openai" || llm.provider === "groq"
-              ? { stream_options: { include_usage: true } }
-              : {}),
-          }),
-        });
-        if ((response.status !== 429 && response.status !== 503) || attempt === 2) break;
-        const retryAfterSec = Number(response.headers.get("retry-after"));
-        const waitMs =
-          Number.isFinite(retryAfterSec) && retryAfterSec > 0
-            ? Math.min(retryAfterSec * 1000, 10000)
-            : 2500 * (attempt + 1);
-        await new Promise((r) => setTimeout(r, waitMs));
+        try {
+          lastFetchErr = null;
+          response = await fetch(`${llm.baseUrl}/chat/completions`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${llm.apiKey}`,
+              ...(llm.provider === "openrouter"
+                ? { "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000" }
+                : {}),
+            },
+            body: JSON.stringify({
+              model: llm.model,
+              messages,
+              tools: openAiTools,
+              tool_choice: "auto",
+              temperature: 0.2,
+              max_tokens: 900,
+              stream: true,
+              ...(llm.provider === "openai" || llm.provider === "groq"
+                ? { stream_options: { include_usage: true } }
+                : {}),
+            }),
+          });
+          if ((response.status !== 429 && response.status !== 503) || attempt === 2) break;
+          const retryAfterSec = Number(response.headers.get("retry-after"));
+          const waitMs =
+            Number.isFinite(retryAfterSec) && retryAfterSec > 0
+              ? Math.min(retryAfterSec * 1000, 10000)
+              : 2500 * (attempt + 1);
+          await new Promise((r) => setTimeout(r, waitMs));
+        } catch (err) {
+          lastFetchErr = err;
+          if (attempt === 2) break;
+          await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+        }
+      }
+
+      if (lastFetchErr && !response) {
+        throw new Error("Could not connect to Genie's AI service. Please try again in a moment.");
       }
 
       if (!response || !response.ok) {
@@ -328,7 +341,12 @@ export async function runGenieAgent(
       let stepContent = "";
       const toolCallsByIndex = new Map<
         number,
-        { id: string; type: "function"; function: { name: string; arguments: string } }
+        {
+          id: string;
+          type: "function";
+          function: { name: string; arguments: string };
+          extra_content?: unknown;
+        }
       >();
       let stepUsage: { prompt_tokens?: number; completion_tokens?: number } | undefined;
 
@@ -359,6 +377,7 @@ export async function runGenieAgent(
                       id?: string;
                       type?: "function";
                       function?: { name?: string; arguments?: string };
+                      extra_content?: unknown;
                     }[];
                   };
                 }[];
@@ -382,6 +401,9 @@ export async function runGenieAgent(
                     function: { name: "", arguments: "" },
                   };
                   if (tcDelta.id) existing.id = tcDelta.id;
+                  if (tcDelta.extra_content !== undefined) {
+                    existing.extra_content = tcDelta.extra_content;
+                  }
                   if (tcDelta.function?.name) existing.function.name += tcDelta.function.name;
                   if (tcDelta.function?.arguments) {
                     existing.function.arguments += tcDelta.function.arguments;
